@@ -1,0 +1,10 @@
+Flask==3.1.3
+qrcode==8.2
+openpyxl==3.1.5
+pytest==9.2.0
+
+# Photo check (counting people). Large: install PyTorch's CPU-only build FIRST, so pip
+# does not download the much bigger GPU build:
+#   .venv/bin/pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+# The app and its tests also work without these; only the photo check is then unavailable.
+ultralytics==8.4.218

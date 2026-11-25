@@ -1,0 +1,95 @@
+-- Database structure. "IF NOT EXISTS" makes it safe to run at every startup.
+
+CREATE TABLE IF NOT EXISTS students (
+    id   INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT    NOT NULL UNIQUE
+);
+
+-- One row per lecture ("class session").
+CREATE TABLE IF NOT EXISTS sessions (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    title      TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    closed_at  TEXT,           -- NULL while the session is open
+    -- 'door': one-time QR (shown as "One-time QR"), 'projector': rotating QR for everyone
+    mode       TEXT NOT NULL DEFAULT 'door' CHECK (mode IN ('door', 'projector'))
+);
+
+-- One-time QR mode: each QR code is a one-time ticket. Scanning it uses it up,
+-- and the screen immediately shows a new one.
+-- Times are seconds since 1970 (Unix time), which makes "is it too old?" easy to compute.
+CREATE TABLE IF NOT EXISTS qr_tickets (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    token      TEXT    NOT NULL UNIQUE,
+    created_at REAL    NOT NULL,
+    used_at    REAL               -- NULL = not used yet (still on the screen)
+);
+-- At most ONE unused ticket per lecture: the one currently on the screen.
+CREATE UNIQUE INDEX IF NOT EXISTS one_unused_ticket_per_session
+    ON qr_tickets (session_id) WHERE used_at IS NULL;
+
+-- One row per student who checked in to a session.
+CREATE TABLE IF NOT EXISTS checkins (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id    INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    student_id    INTEGER NOT NULL REFERENCES students(id),
+    device_id     TEXT    NOT NULL,
+    checked_in_at TEXT    NOT NULL,
+    UNIQUE (session_id, student_id),  -- a student checks in once per session
+    UNIQUE (session_id, device_id)    -- a phone checks in only one student per session
+);
+
+-- Photo checks: how many people the AI counted in a class photo, compared with
+-- the check-ins at that moment. Only the numbers are kept; the photo is never stored.
+CREATE TABLE IF NOT EXISTS photo_checks (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id      INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    taken_at        TEXT    NOT NULL,
+    people_in_photo INTEGER NOT NULL,
+    checked_in      INTEGER NOT NULL,
+    verdict         TEXT    NOT NULL CHECK (verdict IN ('ok', 'more_checkins', 'fewer_checkins'))
+);
+
+-- ===== Feature 2 & 3: the live class channel =====
+-- Who may take part: only phones that checked in to the lecture (device_id).
+-- Times here are seconds since 1970 (Unix time), to compute "open for 2 more minutes" easily.
+
+-- Feature 3: on-the-spot polls. One poll is open at a time; it closes by itself.
+CREATE TABLE IF NOT EXISTS polls (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    question   TEXT    NOT NULL,
+    created_at REAL    NOT NULL,
+    closes_at  REAL    NOT NULL           -- set to "now" when the lecturer closes it early
+);
+CREATE TABLE IF NOT EXISTS poll_options (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    poll_id  INTEGER NOT NULL REFERENCES polls(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    text     TEXT    NOT NULL
+);
+CREATE TABLE IF NOT EXISTS votes (
+    poll_id   INTEGER NOT NULL REFERENCES polls(id) ON DELETE CASCADE,
+    option_id INTEGER NOT NULL REFERENCES poll_options(id) ON DELETE CASCADE,
+    device_id TEXT    NOT NULL,
+    PRIMARY KEY (poll_id, device_id)      -- one vote per phone per poll
+);
+
+-- Feature 2: anonymous comments and suggestions (the lecturer never sees who wrote them).
+CREATE TABLE IF NOT EXISTS comments (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    text       TEXT    NOT NULL,
+    created_at REAL    NOT NULL,
+    device_id  TEXT    NOT NULL           -- only to limit spam; never shown
+);
+
+-- Feature 2: the "I'm lost" button. One row per phone; pressing again refreshes the time.
+-- The lecturer sees HOW MANY pressed recently, never who.
+CREATE TABLE IF NOT EXISTS lost_signals (
+    session_id INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    device_id  TEXT    NOT NULL,
+    pressed_at REAL    NOT NULL,
+    PRIMARY KEY (session_id, device_id)
+);

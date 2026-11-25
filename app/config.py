@@ -1,0 +1,66 @@
+"""Application settings.
+
+Every value can be overridden with an environment variable, so the same code
+runs on a laptop, in tests, and on a hosting service without edits.
+"""
+import os
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def _default_class_list() -> str:
+    """The real class list if it is present (kept private, outside git), else the placeholder."""
+    real = BASE_DIR / "private" / "class_list.xlsx"
+    return str(real if real.exists() else BASE_DIR / "data" / "students.csv")
+
+
+class Config:
+    # Signs the Flask session cookie and the rotating QR tokens.
+    # MUST be changed (via the SECRET_KEY env variable) when deployed.
+    SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-change-me")
+
+    # Path of the SQLite database file.
+    DATABASE = os.environ.get("DATABASE", str(BASE_DIR / "instance" / "classroom.sqlite3"))
+
+    # Simple PIN that protects the lecturer pages (KISS: no user accounts).
+    LECTURER_PIN = os.environ.get("LECTURER_PIN", "1234")
+
+    # Address that students' phones use to reach the server, e.g.
+    # "http://192.168.1.20:5000" or "https://myapp.onrender.com".
+    # If empty, the address the lecturer used to open the page is used.
+    PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "")
+
+    # How often the QR code on the projector changes (seconds).
+    QR_ROTATION_SECONDS = int(os.environ.get("QR_ROTATION_SECONDS", "30"))
+
+    # One-time QR mode: an unscanned code is replaced after this many seconds.
+    DOOR_TICKET_SECONDS = int(os.environ.get("DOOR_TICKET_SECONDS", "20"))
+
+    # Photo check (counting people in a class photo). Values chosen by measurement on
+    # the lecturer's photos: see scripts/benchmark_headcount.py and the README.
+    YOLO_MODEL = os.environ.get("YOLO_MODEL", str(BASE_DIR / "models" / "yolo26s.pt"))
+    YOLO_IMAGE_SIZE = int(os.environ.get("YOLO_IMAGE_SIZE", "1920"))
+    YOLO_CONFIDENCE = float(os.environ.get("YOLO_CONFIDENCE", "0.25"))
+    # Differences up to this % (and at least 2 people) count as normal.
+    PHOTO_TOLERANCE_PERCENT = float(os.environ.get("PHOTO_TOLERANCE_PERCENT", "10"))
+    # Largest upload accepted (bytes): phone photos are usually 2-8 MB.
+    MAX_CONTENT_LENGTH = 20 * 1024 * 1024
+
+    # Feature 3: a poll closes by itself after this many seconds.
+    POLL_SECONDS = int(os.environ.get("POLL_SECONDS", "120"))
+
+    # Cookies are not sent along with requests started by other websites, which
+    # blocks a page elsewhere from voting or posting on a student's behalf.
+    SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_HTTPONLY = True
+
+    # After a valid scan, how long a student has to pick a name and submit (seconds).
+    CHECKIN_PASS_SECONDS = int(os.environ.get("CHECKIN_PASS_SECONDS", "300"))
+
+    # Class list (.xlsx or .csv) loaded into an empty database at startup.
+    STUDENTS_FILE = os.environ.get("STUDENTS_FILE") or _default_class_list()
+
+    # Extra names always added to the list, separated by ";" (e.g. so the lecturer can try
+    # check-in during the demo). Set to an empty value to add none.
+    EXTRA_STUDENTS = os.environ.get("EXTRA_STUDENTS", "Lecturer (demo)")

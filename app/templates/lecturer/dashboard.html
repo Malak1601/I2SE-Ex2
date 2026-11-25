@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Lectures · OnceIn{% endblock %}
+{% block nav %}{% include "lecturer/_nav.html" %}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Start a lecture</h1>
+  <form method="post" action="{{ url_for('lecturer.create_session') }}">
+    <div class="row">
+      <input name="title" placeholder="e.g. Lecture 7: Design patterns" maxlength="120">
+      <button type="submit">Start &amp; show QR</button>
+    </div>
+    <fieldset class="modes">
+      <legend>Check-in mode</legend>
+      <label class="choice">
+        <input type="radio" name="mode" value="door" checked>
+        <span><strong>One-time QR</strong> (most secure). Every code works for <em>one</em> scan,
+          then a new one appears, so it can't be sent to friends. Show it on the projector or on a screen at the door.</span>
+      </label>
+      <label class="choice">
+        <input type="radio" name="mode" value="projector">
+        <span><strong>Rotating QR</strong> (fastest). Everyone scans from their seat at once.
+          The code changes every few seconds. Best for large halls.</span>
+      </label>
+    </fieldset>
+  </form>
+  <p class="muted">{{ student_count }} students in the class list.</p>
+</section>
+
+<section class="card">
+  <h2>Previous lectures</h2>
+  {% if sessions %}
+  <table>
+    <thead><tr><th>Lecture</th><th>Started</th><th>Mode</th><th>Status</th><th>Export</th></tr></thead>
+    <tbody>
+    {% for s in sessions %}
+      <tr>
+        <td><a href="{{ url_for('lecturer.live', session_id=s.id) }}">{{ s.title }}</a></td>
+        <td>{{ s.created_at[:16].replace('T', ' ') }}</td>
+        <td>{{ 'One-time QR' if s.is_door_mode else 'Rotating QR' }}</td>
+        <td>{% if s.is_open %}<span class="badge open">Open</span>{% else %}<span class="badge">Closed</span>{% endif %}</td>
+        <td>
+          <a href="{{ url_for('lecturer.export_xlsx', session_id=s.id) }}">Excel</a> ·
+          <a href="{{ url_for('lecturer.export_csv', session_id=s.id) }}">CSV</a>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No lectures yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}{{ class_session.title }} · OnceIn{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1 dir="auto">{{ class_session.title }}</h1>
+
+  {# Feature 2: "I'm lost". The lecturer sees how many, never who. #}
+  <section class="card center">
+    <button type="button" id="lost" class="wide lost">😕 I'm lost</button>
+    <p class="muted" id="lost-note">Anonymous: the lecturer only sees how many students pressed it.</p>
+  </section>
+
+  {# Feature 3: the current poll (filled in by the script below). #}
+  <section class="card" id="poll-card" hidden>
+    <h2 id="poll-question" dir="auto"></h2>
+    <p class="muted" id="poll-status"></p>
+    <div id="poll-options" class="poll-options"></div>
+  </section>
+
+  {# Feature 2: anonymous comments and suggestions. #}
+  <section class="card">
+    <h2>Question or suggestion</h2>
+    <form id="comment-form">
+      <textarea name="text" id="comment-text" rows="3" maxlength="500" dir="auto" required
+                placeholder="Anonymous. The lecturer sees the text, not your name."></textarea>
+      <button type="submit" class="wide">Send</button>
+    </form>
+    <p class="muted" id="comment-note" aria-live="polite"></p>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const base = "{{ url_for('student.class_page', session_id=class_session.id) }}";
+  let lost = false;
+  let pollShownId = null;
+
+  async function post(path, data) {
+    const res = await fetch(base + path, { method: "POST", body: new URLSearchParams(data) });
+    const body = await res.json().catch(() => ({ error: "Something went wrong. Try again." }));
+    return res.ok ? body : { error: body.error || "Something went wrong." };
+  }
+
+  // ----- "I'm lost" -----
+  const lostButton = document.getElementById("lost");
+  function showLost() {
+    lostButton.textContent = lost ? "🙂 I understand now" : "😕 I'm lost";
+    lostButton.classList.toggle("active", lost);
+  }
+  lostButton.addEventListener("click", async () => {
+    const result = await post("/lost", { action: lost ? "clear" : "press" });
+    if (result.error) { document.getElementById("lost-note").textContent = result.error; return; }
+    lost = !lost;
+    showLost();
+  });
+
+  // ----- poll -----
+  function renderPoll(poll) {
+    const card = document.getElementById("poll-card");
+    if (!poll) { card.hidden = true; return; }
+    card.hidden = false;
+    document.getElementById("poll-question").textContent = poll.question;
+    const box = document.getElementById("poll-options");
+    const status = document.getElementById("poll-status");
+
+    if (poll.open && poll.my_vote === null) {
+      status.textContent = `Open for ${poll.seconds_left} s more`;
+      if (pollShownId !== poll.id) {            // build the buttons once per poll
+        pollShownId = poll.id;
+        box.replaceChildren(...poll.options.map(o => {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "wide secondary"; b.dir = "auto";
+          b.textContent = o.text;
+          b.addEventListener("click", async () => {
+            const result = await post("/vote", { poll_id: poll.id, option_id: o.id });
+            status.textContent = result.error || "Thanks! You'll see the results when the poll closes.";
+            refresh();
+          });
+          return b;
+        }));
+      }
+      return;
+    }
+    pollShownId = null;
+    if (poll.open) {                            // voted, poll still running
+      status.textContent = `Thanks for voting! Results in ${poll.seconds_left} s.`;
+      box.replaceChildren();
+      return;
+    }
+    status.textContent = `Results (${poll.results.total} votes)`;
+    box.replaceChildren(...poll.options.map(o => {
+      const n = poll.results.votes[o.id] || 0;
+      const pct = poll.results.total ? Math.round(100 * n / poll.results.total) : 0;
+      const row = document.createElement("div");
+      row.className = "bar-row" + (o.id === poll.my_vote ? " mine" : "");
+      const label = document.createElement("span");
+      label.dir = "auto"; label.textContent = `${o.text}: ${pct}%`;
+      const bar = document.createElement("div");
+      bar.className = "bar"; bar.style.width = pct + "%";
+      row.append(label, bar);
+      return row;
+    }));
+  }
+
+  // ----- comment -----
+  document.getElementById("comment-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const text = document.getElementById("comment-text");
+    const result = await post("/comment", { text: text.value });
+    document.getElementById("comment-note").textContent = result.error || "Sent ✔ (anonymous)";
+    if (!result.error) text.value = "";
+  });
+
+  // ----- keep the page up to date -----
+  async function refresh() {
+    try {
+      const res = await fetch(base + "/state", { cache: "no-store" });
+      if (!res.ok) return;
+      const state = await res.json();
+      lost = state.lost; showLost();
+      lostButton.disabled = !state.open;
+      renderPoll(state.poll);
+    } catch (e) { /* network hiccup: try again next time */ }
+  }
+  refresh();
+  setInterval(refresh, 3000);
+</script>
+{% endblock %}

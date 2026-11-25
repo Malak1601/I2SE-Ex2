@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% from "lecturer/_photo_verdict.html" import verdict %}
+{% block title %}{{ class_session.title }} · OnceIn{% endblock %}
+{% block nav %}{% include "lecturer/_nav.html" %}{% endblock %}
+{% block content %}
+<h1>{{ class_session.title }}</h1>
+
+<div class="live">
+  <section class="card qr-card" id="qr-card">
+    {% if class_session.is_open %}
+      {% if class_session.is_door_mode %}
+        <p class="mode-label">One-time QR · each code works once</p>
+        <p class="big">Scan to check in</p>
+        <p id="next" class="next" aria-live="polite">&nbsp;</p>
+      {% else %}
+        <p class="mode-label">Rotating QR · everyone at once</p>
+        <p class="big">Scan to check in</p>
+      {% endif %}
+      <img id="qr" src="{{ url_for('lecturer.qr', session_id=class_session.id) }}" alt="Check-in QR code">
+      <p class="muted">
+        {% if class_session.is_door_mode %}
+          Each code works for one scan only. An unused code is replaced after {{ ticket_seconds }} seconds.
+        {% else %}
+          The code changes every {{ rotation_seconds }} seconds.
+        {% endif %}
+        <a id="checkin-link" href="#" target="_blank" rel="noopener">Open check-in link</a>
+      </p>
+      <div class="actions">
+        <form method="post" action="{{ url_for('lecturer.set_mode', session_id=class_session.id) }}" class="inline">
+          {% if class_session.is_door_mode %}
+            <input type="hidden" name="mode" value="projector">
+            <button type="submit" class="secondary">Switch to rotating QR (everyone at once)</button>
+          {% else %}
+            <input type="hidden" name="mode" value="door">
+            <button type="submit" class="secondary">Switch to one-time QR</button>
+          {% endif %}
+        </form>
+        <form method="post" action="{{ url_for('lecturer.close', session_id=class_session.id) }}" class="inline">
+          <button type="submit" class="secondary">Close check-in</button>
+        </form>
+      </div>
+    {% else %}
+      <p class="big">Check-in closed</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <p class="counter"><span id="present">0</span> / <span id="total">0</span></p>
+    <p class="muted">students checked in</p>
+    <p>
+      <a class="button" href="{{ url_for('lecturer.export_xlsx', session_id=class_session.id) }}">Download Excel</a>
+      <a class="button secondary" href="{{ url_for('lecturer.export_csv', session_id=class_session.id) }}">CSV</a>
+    </p>
+    <ol id="names" class="names"></ol>
+  </section>
+</div>
+
+<section class="card" id="pulse">
+  <h2>Class pulse</h2>
+  <div class="pulse">
+    <div>
+      <p class="lost-meter"><span id="lost-count">0</span> 😕</p>
+      <p class="muted">students pressed "I'm lost" in the last 5 minutes (anonymous)</p>
+
+      <h3>Poll</h3>
+      <div id="poll-live" hidden>
+        <p class="poll-q" id="poll-live-question" dir="auto"></p>
+        <p class="muted" id="poll-live-status"></p>
+        <div id="poll-live-bars" class="poll-options"></div>
+        <form method="post" id="poll-close-form" class="inline" hidden>
+          <button type="submit" class="secondary">Close poll now</button>
+        </form>
+      </div>
+      {% if class_session.is_open %}
+        <p class="muted">Quick poll (one click):</p>
+        <div class="actions left">
+          {% for key, preset in presets.items() %}
+            <form method="post" action="{{ url_for('lecturer.create_poll', session_id=class_session.id) }}" class="inline">
+              <input type="hidden" name="preset" value="{{ key }}">
+              <button type="submit" class="secondary">{{ preset[0] }}</button>
+            </form>
+          {% endfor %}
+        </div>
+        <details>
+          <summary>Write your own poll</summary>
+          <form method="post" action="{{ url_for('lecturer.create_poll', session_id=class_session.id) }}">
+            <input name="question" placeholder="Question" maxlength="200" required dir="auto">
+            {% for i in range(4) %}
+              <input name="option" placeholder="Answer {{ i + 1 }}{{ ' (optional)' if i >= 2 }}"
+                     maxlength="60" {{ 'required' if i < 2 }} dir="auto">
+            {% endfor %}
+            <button type="submit">Start poll (2 minutes)</button>
+          </form>
+        </details>
+      {% endif %}
+    </div>
+    <div>
+      <h3>Questions &amp; suggestions <span class="muted">(anonymous)</span></h3>
+      <ul id="comments" class="comments"><li class="muted">No comments yet.</li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Photo check</h2>
+  <p class="muted">Take a photo of the class: the app counts the people and compares with the check-ins.
+    The photo is not saved.</p>
+  {% if latest_check %}
+    {{ verdict(latest_check) }}
+    <p class="muted">Last check at {{ latest_check.taken_at[11:16] }}.</p>
+  {% endif %}
+  <form method="post" enctype="multipart/form-data" id="photo-form"
+        action="{{ url_for('lecturer.photo_check', session_id=class_session.id) }}">
+    {# capture="environment": on a phone this opens the back camera directly #}
+    <input type="file" name="photo" accept="image/*" capture="environment" required>
+    <button type="submit" id="photo-button">Count people</button>
+  </form>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Ask the server for the latest state and update the page.
+  // One-time QR mode checks every second so the next student gets a fresh code quickly.
+  const statusUrl = "{{ url_for('lecturer.status', session_id=class_session.id) }}";
+  const qrUrl = "{{ url_for('lecturer.qr', session_id=class_session.id) }}";
+  const doorMode = {{ 'true' if class_session.is_door_mode else 'false' }};
+  let lastCheckinUrl = null;
+
+  function flashNext() {
+    // Visual cue: the previous code was used, a new one is ready.
+    const card = document.getElementById("qr-card");
+    document.getElementById("next").textContent = "✔ Code used. Next student!";
+    card.classList.add("flash-ok");
+    setTimeout(() => {
+      card.classList.remove("flash-ok");
+      document.getElementById("next").innerHTML = "&nbsp;";
+    }, 1200);
+  }
+
+  async function refresh() {
+    try {
+      const res = await fetch(statusUrl, { cache: "no-store" });
+      if (res.redirected || !res.ok) return;           // e.g. logged out
+      const data = await res.json();
+      document.getElementById("present").textContent = data.present;
+      document.getElementById("total").textContent = data.total;
+
+      const list = document.getElementById("names");
+      list.replaceChildren(...data.checkins.map(c => {
+        const li = document.createElement("li");
+        const name = document.createElement("bdi");     // keeps a Hebrew name from flipping the line
+        name.textContent = c.name;                       // textContent: safe against HTML injection
+        li.append(name, ` — ${c.time}`);
+        return li;
+      }));
+
+      // Only reload the QR picture when the code actually changed.
+      const qr = document.getElementById("qr");
+      if (qr && data.checkin_url && data.checkin_url !== lastCheckinUrl) {
+        if (doorMode && lastCheckinUrl !== null) flashNext();
+        lastCheckinUrl = data.checkin_url;
+        qr.src = qrUrl + "?v=" + Date.now();
+        document.getElementById("checkin-link").href = data.checkin_url;
+      }
+      renderPulse(data);
+    } catch (e) {
+      console.warn("Status refresh failed, will retry", e);
+    }
+  }
+
+  // ----- class pulse: "I'm lost", poll, comments (features 2 & 3) -----
+  const closePollUrl = "{{ url_for('lecturer.close_poll', poll_id=0) }}".replace(/0\/close$/, "");
+  let lastCommentsKey = "";
+
+  function renderPulse(data) {
+    document.getElementById("lost-count").textContent = data.lost;
+
+    const live = document.getElementById("poll-live");
+    const poll = data.poll;
+    live.hidden = !poll;
+    if (poll) {
+      document.getElementById("poll-live-question").textContent = poll.question;
+      document.getElementById("poll-live-status").textContent = poll.open
+        ? `${poll.total} votes · closes in ${poll.seconds_left} s`
+        : `Closed · ${poll.total} votes`;
+      document.getElementById("poll-live-bars").replaceChildren(...poll.options.map(o => {
+        const pct = poll.total ? Math.round(100 * o.votes / poll.total) : 0;
+        const row = document.createElement("div");
+        row.className = "bar-row";
+        const label = document.createElement("span");
+        label.dir = "auto"; label.textContent = `${o.text}: ${o.votes} (${pct}%)`;
+        const bar = document.createElement("div");
+        bar.className = "bar"; bar.style.width = pct + "%";
+        row.append(label, bar);
+        return row;
+      }));
+      const closeForm = document.getElementById("poll-close-form");
+      closeForm.hidden = !poll.open;
+      closeForm.action = closePollUrl + poll.id + "/close";
+    }
+
+    const key = JSON.stringify(data.comments);
+    if (key !== lastCommentsKey) {                 // only redraw when something changed
+      lastCommentsKey = key;
+      const list = document.getElementById("comments");
+      if (data.comments.length) {
+        list.replaceChildren(...data.comments.map(c => {
+          const li = document.createElement("li");
+          const text = document.createElement("span");
+          text.dir = "auto"; text.textContent = c.text;   // textContent: safe against HTML injection
+          const time = document.createElement("small");
+          time.className = "muted"; time.textContent = " " + c.time;
+          li.append(text, time);
+          return li;
+        }));
+      }
+    }
+  }
+  refresh();
+  setInterval(refresh, doorMode ? 1000 : 2000);
+
+  // Counting takes a moment (or longer the very first time, while the AI model loads).
+  document.getElementById("photo-form").addEventListener("submit", () => {
+    const button = document.getElementById("photo-button");
+    button.disabled = true;
+    button.textContent = "Counting…";
+  });
+</script>
+{% endblock %}

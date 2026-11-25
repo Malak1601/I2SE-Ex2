@@ -1,0 +1,20 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local database (created automatically at startup)
+instance/
+
+# Windows download metadata
+*:Zone.Identifier
+
+# Real course data (student names, emails, class photos) and other students' work:
+# NEVER commit these to a public repository.
+private/
+*.zip
+*.pdf
+
+# Downloaded AI model files (large, re-downloaded automatically)
+models/

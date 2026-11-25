@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · OnceIn{% endblock %}
+{% block content %}
+<section class="card narrow center {% if success %}success{% else %}warning{% endif %}">
+  <h1>{{ title }}</h1>
+  {% if student_name %}
+    <p class="who"><bdi>{{ student_name }}</bdi></p>
+  {% endif %}
+  <p>{{ message }}</p>
+  {% if link_url %}<p><a class="button wide" href="{{ link_url }}">{{ link_text }}</a></p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,16 @@
+{# What a photo check means, in plain words. `c` has people_in_photo, checked_in, verdict. #}
+{% macro verdict(c) %}
+  {% set diff = c.checked_in - c.people_in_photo %}
+  {% if c.verdict == 'ok' %}
+    <p class="verdict ok">✔ The numbers match: <strong>{{ c.people_in_photo }}</strong> people in the photo,
+      <strong>{{ c.checked_in }}</strong> checked in.</p>
+  {% elif c.verdict == 'more_checkins' %}
+    <p class="verdict alert">⚠ <strong>{{ c.checked_in }}</strong> check-ins but only
+      <strong>{{ c.people_in_photo }}</strong> people in the photo ({{ diff }} more).
+      Some students may have checked in for friends who are not here.</p>
+  {% else %}
+    <p class="verdict info">ℹ <strong>{{ c.people_in_photo }}</strong> people in the photo but only
+      <strong>{{ c.checked_in }}</strong> checked in ({{ -diff }} missing).
+      Some students have not checked in yet.</p>
+  {% endif %}
+{% endmacro %}

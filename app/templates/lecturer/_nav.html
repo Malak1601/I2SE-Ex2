@@ -1,0 +1,6 @@
+<nav>
+  <a href="{{ url_for('lecturer.dashboard') }}">Lectures</a>
+  <form method="post" action="{{ url_for('lecturer.logout') }}" class="inline">
+    <button type="submit" class="link">Log out</button>
+  </form>
+</nav>

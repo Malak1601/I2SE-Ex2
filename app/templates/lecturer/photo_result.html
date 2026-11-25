@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "lecturer/_photo_verdict.html" import verdict %}
+{% block title %}Photo check · {{ class_session.title }} · OnceIn{% endblock %}
+{% block nav %}{% include "lecturer/_nav.html" %}{% endblock %}
+{% block content %}
+<h1>Photo check: {{ class_session.title }}</h1>
+<section class="card">
+  {{ verdict(comparison) }}
+  <p class="muted">Counted in {{ '%.1f'|format(result.seconds) }} s.
+    A photo never shows everyone perfectly, so differences up to {{ comparison.tolerance }} are treated as normal.
+    This is only a hint: nobody is removed automatically, and you decide.</p>
+  <img class="photo" src="data:image/jpeg;base64,{{ image_data }}"
+       alt="Class photo with a numbered box around each person found">
+  <p class="muted">🔒 This photo was not saved. Only the two numbers were kept.</p>
+  <p><a class="button" href="{{ url_for('lecturer.live', session_id=class_session.id) }}">Back to the lecture</a></p>
+</section>
+{% endblock %}
