@@ -45,6 +45,27 @@ image sizes 640 / 1280 / 1920. Average people found per photo and time per photo
    misses are people mostly hidden behind others in the back rows.
 3. Above 1920 px, the larger `m` model gives the same counts at twice the time.
 
+**Accuracy, measured box by box** (`yolo26s`, 1920 px). On 4 photos from different lectures we
+checked every box and every person by zooming into the original photo (the back rows at 2–4×),
+comparing the photo with and without the boxes wherever it was unclear:
+
+| Photo | Boxes | False boxes | Missed people | Real people | Count error |
+|---|---|---|---|---|---|
+| p1 | 35 | 0 | 1 (a man standing and bending over) | 36 | −1 |
+| p11 | 43 | 0 | 1 (a woman hidden behind another student) | 44 | −1 |
+| 31 | 38 | 1 (a jacket on a chair, next to a student already boxed) | 1 (a woman hidden behind another student) | 38 | 0 |
+| p3 | 25 | 1 (a person shown on the lecturer's laptop screen) | 0 | 24 | +1 |
+| **Total** | **141** | **2** | **3** | **142** | **at most ±1 per photo** |
+
+- **Precision 98.6 %** (139 of 141 boxes are real people); **recall 97.9 %** (139 of 142 people found).
+- The count was off by **at most one person per photo** (mean absolute error 0.75), well inside
+  the comparison margin of at least 2 people or 10 %.
+- Errors have clear causes: people almost fully hidden behind others, an unusual pose, and
+  "people" that are not in the room (a face on a screen). Dense back rows were handled well:
+  in p11, eight students packed into one corner got eight separate boxes.
+- Method limits: one inspector; 4 of the 21 photos (142 people). A second inspector on more
+  photos would make the numbers firmer.
+
 **Decision.** `yolo26s` at 1920 px, confidence 0.25: about 1.5 s per photo on a laptop
 (≈5 s for the very first photo, while the model loads). Free, offline, and private.
 

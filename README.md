@@ -20,6 +20,7 @@ Introduction to Software Engineering (OOP/OOD), Ariel University, **Ex2: Vibe Co
 | 10 | The app: `app/` (see "Running it" below) |
 | 11 | [Demo script](docs/demo_script.md) (5 minutes) and likely questions |
 | 12 | [Conclusion](docs/conclusion.md) |
+| | [Field test with real phones](docs/field_test.md): the sheet to fill in at the rehearsal |
 
 ## Problem
 
@@ -85,8 +86,9 @@ the number of check-ins:
 
 The lecturer sees the photo with a numbered box around each person found. **The photo is never
 saved** (only the two numbers are), and it never leaves the computer. The result is only a hint:
-nobody is removed automatically. How we chose the model and settings, with measurements on the
-lecturer's 21 photos: [docs/tools_report.md](docs/tools_report.md).
+nobody is removed automatically. Checked box by box on 142 people in the lecturer's photos:
+98.6 % of boxes are real people, 97.9 % of people are found, and the count is off by at most one
+per photo. How we chose the model and settings: [docs/tools_report.md](docs/tools_report.md).
 
 ### In both modes
 

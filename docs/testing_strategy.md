@@ -70,6 +70,8 @@ Measured with `pytest --cov=app`: **92 % of all lines**.
 | Experiment | Data | Result | Decision |
 |---|---|---|---|
 | YOLO model × image size | Lecturer's 21 class photos | 640 px finds about a third of the students; 1920 px finds real people only | `yolo26s` at 1920 px (~1.5 s/photo) |
+| Counting accuracy, box by box | 4 photos, 142 people, every box checked zoomed in | Precision 98.6 %, recall 97.9 %, count off by at most 1 per photo | Margin of 2 people / 10 % is safe |
+| Real phones in a real room | Testers' own phones, mobile data | To be filled in: [field_test.md](field_test.md) | |
 | Whole class at once | 100 phones check in at the same instant (rotating QR), lecturer page polling | 100/100 recorded; counter exactly 100; all done in 4.3 s; median 1.2 s, slowest 2.5 s (client and server on one laptop) | Waitress with 16 threads + SQLite WAL is enough for a class |
 | Simultaneous scans | 100 phones, one one-time code | 1 accepted, 99 refused, 0 errors | Atomic `UPDATE … WHERE used_at IS NULL` works |
 | Copy detection | 54 real Ex1 repositories + renamed copy | Renamed copy 80 %; honest pairs ≤ 16 %, typical 4 % | Flag at 50 % |

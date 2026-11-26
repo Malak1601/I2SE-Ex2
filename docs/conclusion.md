@@ -18,7 +18,8 @@ A KISS web app for in-person lectures that covers all five requested features:
   moment → 100/100 recorded, the counter showed exactly 100, all done in 4.3 s (slowest 2.5 s).
   100 phones scanning the same one-time code at once → exactly 1 accepted, 99 refused.
 - **Photo check (21 class photos):** YOLO at its default size found about a third of the students;
-  at full size (1920 px) the boxes were on real people, at about 1.5 s per photo.
+  at full size (1920 px), checked box by box on 4 photos (142 people): precision 98.6 %,
+  recall 97.9 %, count off by at most one person per photo; about 1.5 s per photo.
 - **Class list:** the 104-student Moodle export was read as is; no email was stored.
 - **Homework (54 Ex1 repositories):** all measured (16 needed the text-only fallback because
   students committed data and videos). Most of the class met the Ex1 checklist (87–100 % per item).

@@ -51,7 +51,8 @@ notice before each step.
 | A student with two phones? | QR can't stop that; the photo check shows more check-ins than people, and the lecturer decides. |
 | Why not face recognition? | Needs consent and a face database; you asked for simplicity. We store no faces. |
 | Why only names, not emails? | The assignment says no personal information: we keep the minimum. |
-| What if the photo count is wrong? | It only warns, with a margin for hidden people; it never removes anyone. |
+| How accurate is the photo count? | We checked 142 people box by box: 98.6 % of boxes are real people, 97.9 % of people are found, off by at most one per photo. It misses people hidden behind others and once counted a face on a laptop screen. |
+| What if the photo count is wrong? | It only warns, with a margin of 2 people or 10 %; it never removes anyone. |
 | Why polling and not WebSockets? | Simpler to build, test and explain; 1–3 s is enough in a class. |
 | How do you know the copy detector works? | We renamed all 601 names in a real submission: still 80%. Honest pairs: at most 16%. |
 | Is the AI feedback reliable? | Numbers come from our code; the AI only writes text, is told files are data, and its answer is checked. |
