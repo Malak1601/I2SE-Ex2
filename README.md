@@ -4,6 +4,21 @@ A simple web-based teaching tool built around a **one-time QR check-in**.
 
 Introduction to Software Engineering (OOP/OOD), Ariel University, **Ex2: Vibe Coding & Deep Designing**.
 
+## Documents (Ex2 deliverables)
+
+| To-Do | Document |
+|---|---|
+| 1 | Problem and scope: this README |
+| 3 | [Tools report](docs/tools_report.md): tools tested on the lecturer's real data |
+| 4 | [Statement of Work](docs/SoW.md) |
+| 5 | [SRS](docs/SRS.md), including the **happy case and edge cases** |
+| 6 | [Use cases and client stories](docs/use_cases.md) |
+| 7–8 | [Design](docs/design.md): components, class diagrams, sequence diagrams, data model, design decisions |
+| 9 | [Testing strategy](docs/testing_strategy.md): tests per class, coverage, traceability |
+| 10 | The app: `app/` (see "Running it" below) |
+| 11 | [Demo script](docs/demo_script.md) (5 minutes) and likely questions |
+| 12 | [Conclusion](docs/conclusion.md) |
+
 ## Problem
 
 Online teaching tools (Moodle, Zoom, …) are heavy and not built for what happens *inside*
@@ -312,8 +327,8 @@ data/students.csv      placeholder class list (used when the real one is absent)
 data/samples/          a synthetic lecture transcript for trying feature 4
 .env.example           template for the git-ignored .env (OpenAI key, PIN, secret)
 private/               real course data: class list, photos (git-ignored, never pushed)
-docs/demo_script.md    step-by-step plan for the in-class demo
-docs/tools_report.md   tools we tested on real data, and what we chose
+docs/                  SoW, SRS, use cases, design (UML), testing strategy, tools report,
+                       demo script, conclusion
 scripts/benchmark_headcount.py   the photo-count experiment
 models/                downloaded AI model files (git-ignored)
 tests/                 pytest test suite

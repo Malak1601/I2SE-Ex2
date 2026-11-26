@@ -1,0 +1,118 @@
+# Testing strategy: OnceIn
+
+## 1. Goals
+
+1. Every rule in the [SRS](SRS.md), including the **edge cases** (§5), is checked automatically.
+2. Tests are **fast, offline and free**: no internet, no AI bill, no real student data.
+3. Choices that depend on the real world (photo counting, copy detection) are **measured on
+   the lecturer's real data**, not guessed.
+4. The demo is rehearsed on **real phones** before class.
+
+## 2. Test levels
+
+| Level | What | Tools | When |
+|---|---|---|---|
+| **Unit** | One class at a time, with controlled time and fake dependencies | `pytest` | Every change |
+| **Integration (HTTP)** | Full flows through the web routes with a temporary database: scan → check-in → status → export; poll; review | Flask test client | Every change |
+| **Concurrency** | Many phones scanning the same one-time code at once | 10 parallel `curl` requests on the running server | Before the demo |
+| **Real-data experiments** | YOLO settings on 21 class photos; copy detection on 54 real repositories | `scripts/benchmark_headcount.py`, `flask build-class-profile` | When choosing settings |
+| **Manual / demo rehearsal** | Real phones (iPhone + Android), projector distance, network | [demo_script.md](demo_script.md) checklist | Before class |
+
+## 3. Test doubles (fakes)
+
+| Fake | Replaces | Why |
+|---|---|---|
+| `FakeClock` / `Clock` (a number we move by hand) | `time.time` | Test "expires after 20 s", "closes after 2 min", "fades after 5 min" instantly and exactly at the boundary |
+| `FakeDetector` | `YoloPeopleDetector` | Tests don't need the 1.5 GB AI library; we choose how many people it "sees" |
+| `FakeLLM` (records prompts, can fail) | `OpenAIClient` | No internet, no cost; lets us check what is sent and how failures are handled |
+| `FakeFetcher` | `RepoFetcher` (GitHub) | Offline; any repository content, including copies |
+| Temporary database | `instance/…sqlite3` | Every test starts clean (`tmp_path`) |
+
+Each test app also sets `OPENAI_API_KEY = None`, so tests can never use a real key.
+
+## 4. Tests per class
+
+Total: **163 tests**, all passing, in about 20 seconds.
+
+| Class / unit (component) | Test file | Tests | What is checked |
+|---|---|---|---|
+| `QRTokenService` | `test_token_service.py` | 10 | Valid now and in the previous window; expires after 2 windows; changes every window; bound to the lecture and the secret; garbage refused |
+| `OneTimeTicketService` + `TicketRepository` | `test_ticket_service.py` | 10 | Same code until used; **works once**; new code after a scan; idle code expires at exactly 20 s (boundary); bound to its lecture; at most one unused code (database rule) |
+| `AttendanceService` | `test_attendance_service.py` | 9 | Check-in; no double check-in; one phone = one student; same phone in another lecture is fine; closed lecture; unknown lecture/student; report includes absent students |
+| `AttendanceExporter` | `test_export_service.py` | 2 | CSV with BOM and Hebrew names; Excel content and header |
+| `ClassListReader` + startup loading | `test_class_list.py` | 11 | Moodle export (Hebrew/English columns, missing cells); emails never returned; plain CSV; spaces/repeats/blank rows; clear errors; loads once, never duplicates, waits for a missing file |
+| `HeadcountService`, `compare()` | `test_headcount_service.py` | 20 | Counting with a fake detector; phone rotation; non-photos and huge images refused; the three verdicts and the margin; the photo is **never written to disk**; missing AI library; lecturer only |
+| `PollService`, `FeedbackService` | `test_live_class.py` | 29 | One vote per phone; checked-in phones only; auto-close at 2 min; a new poll closes the old one; invalid polls; comments anonymous, rate-limited, accepted after class; "I'm lost" counts once per phone and fades at 5 min; full flow through the pages; results hidden until close; HTML shown as text |
+| `TranscriptParser`, `LectureAnalyzer`, `LectureReportService` | `test_lecture_report.py` | 25 | VTT with speakers, SRT, TXT, old Hebrew encoding, bad files; pace and fast segments; the 3 planted stutters; Hebrew fillers not matched inside longer words; long silences; lecturer vs. students; AI answer trimmed; works without AI and when AI fails; transcript not stored |
+| `parse_repo_link`, `RepoFetcher`, `fingerprint`, `RepoAnalyzer`, `ClassProfile`, `HomeworkReviewService` | `test_homework.py` | 32 | Real messy link patterns; non-repository links; zip limits (binaries, skipped folders, huge files); text-only fallback; **renamed copy detected**, different code not, comments ignored; Ex1 checklist; comparison excludes the repo itself; AI never sees who is similar; 1-hour reuse; 5 per hour; students never see other students' links |
+| Routes (lecturer + student) | `test_routes.py` | 15 | Login required; wrong PIN; no redirect to other sites; QR is an SVG; full check-in flow and export; invalid/expired token; submit without scan; friend from the same phone; closed lecture; 404s; one-time QR mode; mode switch |
+
+## 5. Coverage
+
+Measured with `pytest --cov=app`: **92 % of all lines**.
+
+| Module | Coverage | Note |
+|---|---|---|
+| `ticket_service.py`, `token_service.py`, `export_service.py`, `models.py`, `config.py` | 100 % | |
+| `lecture_report_service.py` | 99 % | |
+| `repositories.py`, `class_list.py` | 98 % | |
+| `live_class_service.py` | 97 % | |
+| `routes/lecturer.py`, `routes/student.py` | 95 % | |
+| `homework_service.py`, `attendance_service.py` | 91 % | |
+| `headcount_service.py` | 89 % | The real YOLO model is checked by the benchmark, not unit tests |
+| `llm.py` | 52 % | The real OpenAI call needs a key: checked with `flask check-ai` |
+| `db.py` | 48 % | Command-line tools: run on real data (54 repositories, the class list) |
+
+## 6. Real-data experiments (summary; details in the [tools report](tools_report.md))
+
+| Experiment | Data | Result | Decision |
+|---|---|---|---|
+| YOLO model × image size | Lecturer's 21 class photos | 640 px finds about a third of the students; 1920 px finds real people only | `yolo26s` at 1920 px (~1.5 s/photo) |
+| Simultaneous scans | 10 parallel requests, one one-time code | 1 accepted, 9 refused | Atomic `UPDATE … WHERE used_at IS NULL` works |
+| Copy detection | 54 real Ex1 repositories + renamed copy | Renamed copy 80 %; honest pairs ≤ 16 %, typical 4 % | Flag at 50 % |
+| Download of all submissions | 54 repositories | 16 were over 40 MB (committed data/videos) → text-only fallback → 54/54 | Fallback added |
+| Class list | Lecturer's Moodle export | 104 names read, no email kept | |
+
+## 7. Traceability: requirements → tests
+
+| Requirement | Tests |
+|---|---|
+| FR-ATT-01 PIN | `test_lecturer_pages_require_login`, `test_wrong_pin_is_rejected` |
+| FR-ATT-03/04 One-time QR | `test_a_code_works_only_once`, `test_a_new_code_appears_after_a_scan`, `test_unscanned_code_is_replaced_when_too_old`, `test_door_code_works_for_one_phone_only` |
+| FR-ATT-05 Rotating QR | `test_token_from_previous_window_is_still_valid`, `test_token_expires_after_two_windows` |
+| FR-ATT-06 Mode switch | `test_lecturer_can_switch_modes` |
+| FR-ATT-07–10 Check-in rules | `test_same_student_cannot_check_in_twice`, `test_one_phone_cannot_check_in_two_students`, `test_closed_lecture_refuses_students`, `test_submit_without_scanning_is_rejected` |
+| FR-ATT-11 Live status | `test_full_check_in_flow` |
+| FR-ATT-12 Export | `test_csv_export`, `test_xlsx_export`, `test_full_check_in_flow` |
+| FR-ATT-13 Class list | `test_reads_the_moodle_export_with_hebrew_columns`, `test_emails_are_never_returned` |
+| FR-ATT-14/15 Photo check | `test_compare`, `test_photo_check_shows_the_comparison_and_the_marked_photo`, `test_the_photo_is_never_written_to_disk` |
+| FR-COM-01–05 | `test_class_page_needs_a_check_in`, `test_comment_is_stored_without_the_student`, `test_comments_are_still_accepted_after_the_lecture`, `test_comments_are_limited_to_one_every_15_seconds`, `test_lost_counts_phones_and_fades_after_5_minutes` |
+| FR-POL-01–05 | `test_full_class_flow`, `test_a_new_poll_closes_the_previous_one`, `test_poll_closes_by_itself_after_two_minutes`, `test_one_vote_per_phone`, `test_only_checked_in_phones_can_vote` |
+| FR-REP-01–05 | `test_reads_zoom_vtt_with_speakers`, `test_finds_the_planted_stutters`, `test_report_with_ai`, `test_transcript_text_is_not_stored`, `test_report_without_ai_key_still_has_measurements` |
+| FR-HW-01–08 | `test_messy_links_are_cleaned`, `test_zip_is_read_in_memory_with_limits`, `test_large_repos_fall_back_to_text_files_only`, `test_analyzer_measures_and_checks_ex1_items`, `test_review_compares_with_the_class_and_flags_a_copy`, `test_renamed_copy_is_detected`, `test_student_sees_an_anonymous_comparison`, `test_same_repo_within_an_hour_reuses_the_review`, `test_five_new_reviews_per_hour_per_person` |
+| NFR-03 Concurrency | `test_a_code_works_only_once` + 10-request manual test |
+| NFR-04 Privacy | `test_emails_are_never_returned`, `test_the_photo_is_never_written_to_disk`, `test_transcript_text_is_not_stored`, `test_the_ai_never_sees_who_is_similar` |
+| NFR-06 Reliability | `test_ai_failure_keeps_the_report`, `test_review_without_ai_key_still_works`, `test_missing_ai_library_shows_a_message` |
+
+## 8. Bugs the tests found during development
+
+| Bug | Found by | Fix |
+|---|---|---|
+| A one-time code exactly 20 s old was "expired" on screen but still accepted when scanned | `test_unscanned_code_is_replaced_when_too_old` | Same rule (`<` 20 s) in both places |
+| An "I'm lost" press exactly 5 minutes old still counted | `test_lost_counts_phones_and_fades_after_5_minutes` | Strict comparison |
+| Helper functions named like their modules were replaced by the module on import | `test_upload_and_view_report` | Renamed the helpers |
+| Speaker names with digits ("Student 1") were rejected | Sample transcript analysis | Reject only links and emails |
+
+## 9. How to run
+
+```bash
+.venv/bin/python -m pytest
+```
+
+```bash
+.venv/bin/python -m pytest --cov=app
+```
+
+```bash
+.venv/bin/python scripts/benchmark_headcount.py private/teacher_data
+```

@@ -1,59 +1,55 @@
-# Demo script: attendance (about 4 minutes)
+# Demo script: 5 minutes, live in class
 
-Goal: let the lecturer **see with his own eyes** that check-in works and that a
-one-time QR code cannot be shared. Everything is shown on the projector, so no screen
-at the door is needed.
+Goal: the lecturer **sees with his own eyes** that check-in works and that a used code cannot be
+shared, then sees every other feature once. Golden rule: show results, not code. Say what to
+notice before each step.
 
-## Before the lecture (do this the day before as well)
+## Before the lecture (also the day before)
 
-- [ ] The app is reachable from phones (deployed online, or the laptop and phones are on
-      the same Wi-Fi / phone hotspot). **Test with your own phone.**
-- [ ] `LECTURER_PIN` and `SECRET_KEY` are set to your own values (not the defaults).
-- [ ] The real class list is loaded, plus the `Lecturer (demo)` entry for the lecturer.
-- [ ] Phone brightness and projector: the QR code scans from the back rows.
-- [ ] Backup: a short screen recording of the whole flow, in case the Wi-Fi fails.
-- [ ] Ask one classmate in advance to be the "cheater" in step 2.
+- [ ] The app is reachable from phones: deployed online (HTTPS), or laptop + phones on the same
+      Wi-Fi / a phone hotspot. **Test with a real phone** (iPhone and Android if possible).
+- [ ] `.env`: your own `LECTURER_PIN` and `SECRET_KEY`; `OPENAI_API_KEY` set and `flask check-ai` OK.
+- [ ] The real class list is loaded (104 students + `Lecturer (demo)`).
+- [ ] **Warm up the photo model:** do one photo check before class (the first one takes ~5 s).
+- [ ] **Prepare in advance** (never wait for the AI live): one lecture report from a transcript,
+      and the class profile (`build-class-profile`) plus one homework review.
+- [ ] Ask one classmate to be the "cheater" in step 2.
+- [ ] Browser zoom on the projector so the QR code and numbers are big.
+- [ ] Backup: a screen recording of the whole flow.
 
-## Step 1: the lecturer checks in (≈ 30 s)
+## Timeline
 
-1. Log in, type a title (e.g. "Ex2 demo"), choose **One-time QR**, click **Start & show QR**.
-2. Before anyone scans, the "cheater" classmate **takes a photo** of the QR code on the
-   projector and sends it to a friend (WhatsApp, or just shows it on their screen).
-3. Ask the **lecturer** to scan the QR code with his phone and choose **Lecturer (demo)**.
-4. Point at the projector: the code **changed immediately** and flashed
-   *"✔ Code used. Next student!"*. The counter shows **1**.
-
-> Say: "Every code works for exactly one scan. The moment someone uses it, it's gone."
-
-## Step 2: the cheating test (≈ 30 s), the key moment
-
-1. The friend scans the **photo** of the old code.
-2. Their phone shows: *"This code was already used (each code works once)."*
-3. They scan the **new** code on the projector, and it works.
-
-> Say: "Sending a photo of the code to someone at home is useless. By the time they
-> open it, it's already been used. Most attendance apps use a code that changes every
-> few seconds, and that still leaves a window for sharing. Ours doesn't."
-
-## Step 3: the whole class at once (≈ 1–2 min)
-
-1. Click **Switch to rotating QR (everyone at once)**.
-2. Everyone scans from their seat and picks their name.
-3. The counter climbs live: 5… 12… 25…
-
-> Say: "For a large hall the lecturer can switch to a rotating code, so everyone checks
-> in at once. It's a trade-off between security and speed, and the lecturer chooses."
-
-## Step 4: the spreadsheet (≈ 20 s)
-
-1. Click **Close check-in** (show that a late scan is now refused, if there is time).
-2. Click **Download Excel**: every student is listed as Present or Absent with the time.
+| Time | What the class sees | Say |
+|---|---|---|
+| **0:00–0:30** Problem | Title slide / README | "Attendance on paper wastes time and is easy to fake. Most apps use a QR code that changes every few seconds, but a photo of it still works for a while. Ours is **OnceIn: scan once, you're in**." |
+| **0:30–1:15** One-time QR | Start a lecture in **One-time QR** mode. **The cheater photographs the QR first.** Then the **lecturer scans it** and picks *Lecturer (demo)*. The code changes on screen: "✔ Code used. Next student!" | "Every code works for exactly one scan." |
+| **1:15–1:45** Cheating test | The cheater's friend scans the photo → *"This code was already used."* Then scans the new code → works. | "A photo sent home is useless. And if two phones scan at the same moment, the database lets exactly one in: we tested 10 at once." |
+| **1:45–2:30** Whole class | **Switch to rotating QR (everyone at once)**. The class scans from their seats; the counter climbs. | "For a big hall, one click trades a bit of security for speed. The lecturer chooses." |
+| **2:30–3:00** Photo check | Take a photo of the class → boxes on every person → "✔ numbers match" (or a warning). | "A local AI counts people; the photo is not saved. We measured 21 of your photos: the default setting misses two thirds of the class, so we analyse at full size." |
+| **3:00–3:40** Class pulse | A quick poll "Did you understand this part?"; bars grow live; a few "😕 I'm lost" and an anonymous question appear. | "Anonymous, so shy students take part. The poll closes itself after 2 minutes: you asked us not to waste class time on phones." |
+| **3:40–4:10** Lecture report | Open the prepared report: pace, filler words, the "בעצם בעצם" repetitions, talking share, 3 tips. | "A short report that helps the lecturer improve: what you asked for, unlike Zoom's summary." |
+| **4:10–4:40** Homework review | The prepared review: Ex1 checklist, "README longer than 58% of the class", copy check. | "We measured all 54 Ex1 submissions. A copy with every variable renamed scores 80%; honest pairs at most 16%. No copies in this class." |
+| **4:40–5:00** Close | **Close check-in → Download Excel** (Present/Absent for all 104). | "163 automated tests, 92% coverage; everything measured on your real data. Thank you!" |
 
 ## If something goes wrong
 
 | Problem | What to do |
 |---|---|
-| Phones can't open the page | Switch the laptop to a phone hotspot, or play the backup recording |
-| A student sees "QR code expired" | Normal: scan the code currently on the screen |
+| Phones can't open the page | Switch to a phone hotspot, or play the backup recording |
+| "QR code expired" | Normal: scan the code currently on the screen |
 | "This phone was already used…" | Normal: one phone checks in one student per lecture |
-| A student's name is missing | They tell you their name, you check after class (and fix the list) |
+| The photo check is slow | It's the first one (model loading): it was supposed to be warmed up; continue talking |
+| No AI text in a report | Show the measurements: they don't need the AI. Explain "measure first, AI second" |
+
+## Likely questions (short answers)
+
+| Question | Answer |
+|---|---|
+| Why not a rotating QR like everyone? | It can be photographed and sent while valid. Ours dies after one scan; rotating is still available for big halls. |
+| A student with two phones? | QR can't stop that; the photo check shows more check-ins than people, and the lecturer decides. |
+| Why not face recognition? | Needs consent and a face database; you asked for simplicity. We store no faces. |
+| Why only names, not emails? | The assignment says no personal information: we keep the minimum. |
+| What if the photo count is wrong? | It only warns, with a margin for hidden people; it never removes anyone. |
+| Why polling and not WebSockets? | Simpler to build, test and explain; 1–3 s is enough in a class. |
+| How do you know the copy detector works? | We renamed all 601 names in a real submission: still 80%. Honest pairs: at most 16%. |
+| Is the AI feedback reliable? | Numbers come from our code; the AI only writes text, is told files are data, and its answer is checked. |
