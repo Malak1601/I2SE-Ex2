@@ -54,6 +54,22 @@ def _upgrade_old_database(conn: sqlite3.Connection) -> None:
 def init_app(app: Flask) -> None:
     app.teardown_appcontext(close_db)
     app.cli.add_command(import_students_command)
+    app.cli.add_command(check_ai_command)
+    app.cli.add_command(build_class_profile_command)
+
+
+@click.command("check-ai")
+def check_ai_command() -> None:
+    """Check that the OpenAI key and model work (one tiny, almost free request)."""
+    from .services.llm import LLMUnavailable
+    llm = current_app.extensions["llm"]
+    if llm.name == "none":
+        raise click.ClickException("No OPENAI_API_KEY found. Put it in the .env file (see .env.example).")
+    try:
+        answer = llm.complete_json("Reply in JSON.", 'Return {"ok": true}.')
+    except LLMUnavailable as e:
+        raise click.ClickException(str(e))
+    click.echo(f"{llm.name} works: {answer}")
 
 
 @click.command("import-students")
@@ -70,3 +86,41 @@ def import_students_command(path: str) -> None:
         raise click.ClickException(str(e))
     added = StudentRepository(get_db()).add_many(names)
     click.echo(f"Read {len(names)} name(s), added {added} new student(s).")
+
+
+@click.command("build-class-profile")
+@click.argument("links_file")
+def build_class_profile_command(links_file: str) -> None:
+    """Download and measure every GitHub repository linked in a file (e.g. the form export).
+
+    Run once per assignment. Reviews are then compared with these submissions.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    from .services.homework_service import (HomeworkError, RepoAnalyzer, RepoFetcher,
+                                            find_repo_links)
+    from .services.homework_service import ClassProfile
+
+    init_db()
+    with open(links_file, encoding="utf-8-sig", errors="replace") as f:
+        refs = find_repo_links(f.read())
+    if not refs:
+        raise click.ClickException("No GitHub repository links found in that file.")
+    click.echo(f"Found {len(refs)} repositories. Downloading (read in memory, never run)...")
+    fetcher, analyzer = RepoFetcher(), RepoAnalyzer()
+
+    def measure(ref):
+        try:
+            stats, sketch, _ = analyzer.analyze(fetcher.fetch(ref))
+            return ref, stats, sketch, None
+        except HomeworkError as e:
+            return ref, None, None, str(e)
+
+    profile = ClassProfile(get_db())
+    ok = 0
+    with ThreadPoolExecutor(max_workers=6) as pool:   # downloads in parallel; saving stays here
+        for ref, stats, sketch, error in pool.map(measure, refs):
+            profile.save(ref, stats, sketch, error)
+            ok += error is None
+            click.echo(f"  {'ok ' if error is None else 'ERR'} {ref.url}" + (f"  ({error})" if error else ""))
+    click.echo(f"Done: {ok} measured, {len(refs) - ok} failed.")

@@ -51,3 +51,13 @@ def feedback_service() -> FeedbackService:
     conn = get_db()
     return FeedbackService(CommentRepository(conn), LostSignalRepository(conn),
                            SessionRepository(conn), CheckInRepository(conn))
+
+
+def lecture_reports():
+    from .lecture_report_service import LectureReportService
+    return LectureReportService(get_db(), current_app.extensions["llm"])
+
+
+def homework_reviews():
+    from .homework_service import HomeworkReviewService
+    return HomeworkReviewService(get_db(), current_app.extensions["llm"])

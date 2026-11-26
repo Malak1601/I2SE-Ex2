@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_homework_review.html" import show %}
+{% block title %}Homework review · OnceIn{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Homework review</h1>
+  <p>Paste the GitHub link of your Ex1 repository. You get a checklist, feedback, and an
+    <strong>anonymous</strong> comparison with the rest of the class.</p>
+  <form method="post" id="hw-form">
+    <input name="link" value="{{ link }}" placeholder="https://github.com/you/your-project" required>
+    <button type="submit" class="wide" id="hw-button">Review my homework</button>
+  </form>
+  {% if error %}<p class="flash">{{ error }}</p>{% endif %}
+</section>
+{% if review %}{{ show(review, lecturer_view) }}{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+  document.getElementById("hw-form").addEventListener("submit", () => {
+    const b = document.getElementById("hw-button");
+    b.disabled = true; b.textContent = "Reviewing… (up to a minute)";
+  });
+</script>
+{% endblock %}

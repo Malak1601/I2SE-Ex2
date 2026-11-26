@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_homework_review.html" import show %}
+{% block title %}Homework · OnceIn{% endblock %}
+{% block nav %}{% include "lecturer/_nav.html" %}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Homework review</h1>
+  {% if class_size %}
+    <p>Class profile: <strong>{{ class_size }}</strong> submissions measured.
+      {% if failed %}<span class="muted">{{ failed|length }} could not be downloaded.</span>{% endif %}</p>
+  {% else %}
+    <p class="muted">No class profile yet. Load the list of repository links once (e.g. the form export):
+      <code>flask --app app build-class-profile links.txt</code></p>
+  {% endif %}
+  <form method="post" id="hw-form" class="row">
+    <input name="link" value="{{ link }}" placeholder="https://github.com/student/project" required>
+    <button type="submit" id="hw-button">Review</button>
+  </form>
+  {% if error %}<p class="flash">{{ error }}</p>{% endif %}
+  <p class="muted">Students can review their own work at <a href="{{ url_for('student.homework') }}">{{ url_for('student.homework', _external=True) }}</a>.</p>
+</section>
+
+{% if review %}{{ show(review, lecturer_view) }}{% endif %}
+
+{% if class_size %}
+<section class="card">
+  <h2>Possible copies <span class="muted">(only you see this)</span></h2>
+  {% if pairs %}
+    <table><tr><th>Shared code</th><th>Submission</th><th>Submission</th></tr>
+    {% for p in pairs %}<tr><td><strong>{{ p.percent }}%</strong></td>
+      <td><a href="{{ p.a }}" target="_blank" rel="noopener">{{ p.a.split('github.com/')[1] }}</a></td>
+      <td><a href="{{ p.b }}" target="_blank" rel="noopener">{{ p.b.split('github.com/')[1] }}</a></td></tr>{% endfor %}
+    </table>
+  {% else %}
+    <p class="verdict ok">✔ No pair of submissions shares 50% or more of its code.</p>
+  {% endif %}
+  <p class="muted">Code is compared after replacing every name, number and text with a placeholder, so
+    renaming variables does not hide a copy. A high score is a reason to look, not a verdict.</p>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+  document.getElementById("hw-form").addEventListener("submit", () => {
+    const b = document.getElementById("hw-button");
+    b.disabled = true; b.textContent = "Reviewing…";
+  });
+</script>
+{% endblock %}

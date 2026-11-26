@@ -101,3 +101,15 @@ details summary { cursor: pointer; color: var(--accent); margin: .4rem 0; }
 .comments li { padding: .5rem 0; border-bottom: 1px solid var(--border); }
 h3 { font-size: 1rem; margin: 1rem 0 .4rem; }
 @media (max-width: 760px) { .pulse { grid-template-columns: 1fr; } }
+
+/* Reports (features 4 & 5) */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .6rem; }
+.tile { background: #f3f5f9; border-radius: 10px; padding: .7rem; text-align: center; }
+.tile b { display: block; font-size: 1.7rem; }
+.tile span { color: var(--muted); font-size: .85rem; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+ul.plain { list-style: none; padding: 0; }
+ul.plain li { padding: .3rem 0; }
+.tag { display: inline-block; font-size: .8rem; padding: .1rem .5rem; border-radius: 99px; background: #eee; }
+.tag.good { background: #dcf3e5; color: var(--ok); } .tag.bad { background: #fdecea; color: #8a1f17; }
+@media (max-width: 760px) { .two-col { grid-template-columns: 1fr; } }

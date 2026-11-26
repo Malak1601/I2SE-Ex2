@@ -252,3 +252,55 @@ def close_poll(poll_id: int):
         abort(404)
     polls.close(poll_id)
     return redirect(url_for("lecturer.live", session_id=poll.session_id) + "#pulse")
+
+
+# ----- lecture reports (feature 4) -------------------------------------------
+@bp.route("/reports", methods=["GET", "POST"])
+@lecturer_required
+def reports():
+    from ..services import lecture_reports
+    from ..services.lecture_report_service import TranscriptError
+    service = lecture_reports()
+    if request.method == "POST":
+        upload = request.files.get("transcript")
+        try:
+            report_id = service.create(request.form.get("title", ""),
+                                       upload.filename if upload else "",
+                                       upload.read() if upload else b"")
+        except TranscriptError as e:
+            flash(str(e))
+            return redirect(url_for("lecturer.reports"))
+        return redirect(url_for("lecturer.report", report_id=report_id))
+    return render_template("lecturer/reports.html", reports=service.list(),
+                           ai_name=current_app.extensions["llm"].name)
+
+
+@bp.get("/reports/<int:report_id>")
+@lecturer_required
+def report(report_id: int):
+    from ..services import lecture_reports
+    found = lecture_reports().get(report_id)
+    if found is None:
+        abort(404)
+    return render_template("lecturer/report.html", report=found)
+
+
+# ----- homework review (feature 5) -------------------------------------------
+@bp.route("/homework", methods=["GET", "POST"])
+@lecturer_required
+def homework():
+    """The lecturer's view: review any link, see the class profile and similar submissions."""
+    from ..services import homework_reviews
+    from ..services.homework_service import HomeworkError
+    service = homework_reviews()
+    review, error, link = None, None, ""
+    if request.method == "POST":
+        link = request.form.get("link", "")[:300]
+        try:
+            review = service.review(link, requester="lecturer")
+        except HomeworkError as e:
+            error = str(e)
+    return render_template("lecturer/homework.html", review=review, error=error, link=link,
+                           lecturer_view=True, class_size=service.profile.size(),
+                           failed=service.profile.failed(),
+                           pairs=service.profile.similar_pairs(0.5))

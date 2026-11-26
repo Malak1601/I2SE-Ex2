@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Lecture reports · OnceIn{% endblock %}
+{% block nav %}{% include "lecturer/_nav.html" %}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Lecture report</h1>
+  <p>Upload the transcript of a recorded lecture and get a <strong>short</strong> report:
+    your pace, filler words, repeated words, long silences and how much the students spoke,
+    plus a summary for students and 3 tips.</p>
+  <p class="muted">Zoom: Recordings → your recording → <em>Audio transcript</em> (.vtt).
+    The transcript is analysed and then discarded; only the report is kept.
+    {% if ai_name == 'none' %}AI text is off (no OpenAI key): you will get the measurements only.
+    {% else %}AI text by {{ ai_name }}.{% endif %}</p>
+  <form method="post" enctype="multipart/form-data" id="report-form">
+    <label for="title">Lecture title</label>
+    <input id="title" name="title" maxlength="120" placeholder="e.g. Lecture 7: Design patterns" dir="auto">
+    <label for="transcript">Transcript file (.vtt, .srt or .txt)</label>
+    <input id="transcript" type="file" name="transcript" accept=".vtt,.srt,.txt" required>
+    <button type="submit" id="report-button">Create report</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Previous reports</h2>
+  {% if reports %}
+    <ul class="plain">
+      {% for r in reports %}
+        <li><a href="{{ url_for('lecturer.report', report_id=r.id) }}" dir="auto">{{ r.title }}</a>
+          <span class="muted">· {{ r.created_at[:16].replace('T', ' ') }}{% if not r.has_ai %} · measurements only{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+  {% else %}<p class="muted">No reports yet.</p>{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.getElementById("report-form").addEventListener("submit", () => {
+    const b = document.getElementById("report-button");
+    b.disabled = true; b.textContent = "Analysing… (up to a minute with AI)";
+  });
+</script>
+{% endblock %}

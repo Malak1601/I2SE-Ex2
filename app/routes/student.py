@@ -199,3 +199,24 @@ def lost(session_id: int):
     if request.form.get("action") == "clear":
         return _action(lambda: feedback.clear_lost(session_id, device_id))
     return _action(lambda: feedback.press_lost(session_id, device_id))
+
+
+# ----- homework review (feature 5) -------------------------------------------
+@bp.route("/homework", methods=["GET", "POST"])
+def homework():
+    """Students paste their repository link and get a review compared with the class.
+
+    The comparison is anonymous: a student never sees which other submission is similar.
+    """
+    from ..services import homework_reviews
+    from ..services.homework_service import HomeworkError
+    review, error, link = None, None, ""
+    if request.method == "POST":
+        link = request.form.get("link", "")[:300]
+        device_id, _ = _device_id()
+        try:
+            review = homework_reviews().review(link, requester=device_id)
+        except HomeworkError as e:
+            error = str(e)
+    return _render("student/homework.html", review=review, error=error, link=link,
+                   lecturer_view=False)

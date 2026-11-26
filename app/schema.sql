@@ -93,3 +93,36 @@ CREATE TABLE IF NOT EXISTS lost_signals (
     pressed_at REAL    NOT NULL,
     PRIMARY KEY (session_id, device_id)
 );
+
+-- Feature 4: reports about recorded lectures (from their transcript).
+-- The transcript itself is not stored: only the measurements and the AI text.
+CREATE TABLE IF NOT EXISTS lecture_reports (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    title        TEXT NOT NULL,
+    created_at   TEXT NOT NULL,
+    source_name  TEXT NOT NULL,
+    metrics_json TEXT NOT NULL,
+    ai_json      TEXT,            -- NULL when no AI key is set (or the call failed)
+    ai_error     TEXT,
+    ai_model     TEXT
+);
+
+-- Feature 5: the class's submissions (from the lecturer's list of repository links),
+-- measured once so each review can be compared with the class.
+CREATE TABLE IF NOT EXISTS class_repos (
+    repo_key    TEXT PRIMARY KEY,   -- "owner/name", lower case
+    url         TEXT NOT NULL,
+    fetched_at  REAL NOT NULL,
+    stats_json  TEXT,               -- RepoStats; NULL if it could not be downloaded
+    sketch_json TEXT,               -- code fingerprint (bottom-k sketch)
+    error       TEXT
+);
+
+-- Feature 5: reviews already made (reused for an hour; also limits AI cost per person).
+CREATE TABLE IF NOT EXISTS homework_reviews (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    repo_key    TEXT NOT NULL,
+    requester   TEXT NOT NULL,      -- a phone/browser id or "lecturer", never a name
+    created_at  REAL NOT NULL,
+    result_json TEXT NOT NULL
+);

@@ -19,6 +19,7 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     db.init_app(app)
     app.extensions["people_detector"] = _people_detector(app)
+    app.extensions["llm"] = _llm(app)
 
     from .routes.lecturer import bp as lecturer_bp
     from .routes.student import bp as student_bp
@@ -31,6 +32,14 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     _prepare_database(app)
     return app
+
+
+def _llm(app: Flask):
+    """Tests can pass their own AI client; otherwise OpenAI if a key is set, else none."""
+    if app.config.get("LLM") is not None:
+        return app.config["LLM"]
+    from .services.llm import make_llm
+    return make_llm(app.config["OPENAI_API_KEY"], app.config["OPENAI_MODEL"])
 
 
 def _people_detector(app: Flask):

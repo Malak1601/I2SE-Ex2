@@ -6,7 +6,13 @@ runs on a laptop, in tests, and on a hosting service without edits.
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Secrets (like the OpenAI key) live in a .env file next to run.py. It is git-ignored,
+# so the key is never pushed to GitHub. Real environment variables win over the file.
+load_dotenv(BASE_DIR / ".env")
 
 
 def _default_class_list() -> str:
@@ -46,6 +52,11 @@ class Config:
     PHOTO_TOLERANCE_PERCENT = float(os.environ.get("PHOTO_TOLERANCE_PERCENT", "10"))
     # Largest upload accepted (bytes): phone photos are usually 2-8 MB.
     MAX_CONTENT_LENGTH = 20 * 1024 * 1024
+
+    # Features 4 & 5: the AI text model. Without a key, the AI-written parts are skipped
+    # and everything we compute ourselves still works.
+    OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY") or None
+    OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-5.4-mini")
 
     # Feature 3: a poll closes by itself after this many seconds.
     POLL_SECONDS = int(os.environ.get("POLL_SECONDS", "120"))

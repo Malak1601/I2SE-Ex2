@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ report.title }} · Lecture report · OnceIn{% endblock %}
+{% block nav %}{% include "lecturer/_nav.html" %}{% endblock %}
+{% block content %}
+{% set m = report.metrics %}
+<h1 dir="auto">{{ report.title }}</h1>
+<p class="muted">From {{ report.source_name }} · {{ report.created_at[:16].replace('T', ' ') }}</p>
+
+<section class="card">
+  <h2>At a glance</h2>
+  <div class="tiles">
+    {% if m.words_per_minute %}<div class="tile"><b>{{ m.words_per_minute }}</b><span>words / minute</span></div>{% endif %}
+    {% if m.duration_minutes %}<div class="tile"><b>{{ m.duration_minutes }}</b><span>minutes</span></div>{% endif %}
+    <div class="tile"><b>{{ m.fillers_per_1000_words }}</b><span>filler words / 1000</span></div>
+    <div class="tile"><b>{{ m.stutters }}</b><span>repeated words</span></div>
+    {% if m.lecturer_share_percent is not none %}
+      <div class="tile"><b>{{ m.lecturer_share_percent }}%</b><span>of the talking was you</span></div>
+      <div class="tile"><b>{{ m.student_questions }}</b><span>questions from students</span></div>
+    {% endif %}
+  </div>
+  <p class="muted">A comfortable lecture pace is roughly 110–160 words per minute. Measured by OnceIn from the
+    transcript (exact counts); filler words are a list of common habits (אממ, כאילו, בעצם, um, you know…),
+    so treat them as hints.</p>
+</section>
+
+{% if report.ai %}
+<section class="card">
+  <h2>3 tips for next time</h2>
+  <ol>{% for t in report.ai.tips %}<li dir="auto">{% if t.at %}<span class="muted">{{ t.at }}</span> {% endif %}{{ t.tip }}</li>{% endfor %}</ol>
+</section>
+{% endif %}
+
+<section class="card two-col">
+  <div>
+    <h3>Pace over time</h3>
+    {% if m.pace_by_segment %}
+      <table><tr><th>Minutes</th><th>Words/min</th><th></th></tr>
+      {% for p in m.pace_by_segment %}<tr><td>{{ p.from }}–{{ p.to }}</td><td>{{ p.wpm }}</td><td>{{ p.note }}</td></tr>{% endfor %}
+      </table>
+    {% else %}<p class="muted">Needs a transcript with times (.vtt or .srt).</p>{% endif %}
+    <h3>Long silences</h3>
+    {% if m.long_pauses %}<ul>{% for p in m.long_pauses %}<li>{{ p.at }}: {{ p.seconds }} s</li>{% endfor %}</ul>
+    {% else %}<p class="muted">None over 20 seconds.</p>{% endif %}
+  </div>
+  <div>
+    <h3>Filler words</h3>
+    {% if m.top_fillers %}<ul>{% for w, n in m.top_fillers %}<li><bdi>{{ w }}</bdi> × {{ n }}</li>{% endfor %}</ul>
+    {% else %}<p class="muted">None found.</p>{% endif %}
+    <h3>Repeated words</h3>
+    {% if m.stutter_examples %}<ul>{% for s in m.stutter_examples %}<li>{{ s.at }}: “<bdi>{{ s.text }}</bdi>”</li>{% endfor %}</ul>
+    {% else %}<p class="muted">None found.</p>{% endif %}
+  </div>
+</section>
+
+{% if report.ai %}
+<section class="card">
+  <h2>Summary for students</h2>
+  <ul>{% for s in report.ai.summary %}<li dir="auto">{{ s }}</li>{% endfor %}</ul>
+  {% if report.ai.chapters %}
+    <h3>Chapters</h3>
+    <ul class="plain">{% for c in report.ai.chapters %}<li dir="auto"><span class="muted">{{ c.at }}</span> {{ c.title }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if report.ai.language_notes %}
+    <h3>Language notes</h3>
+    <ul>{% for n in report.ai.language_notes %}<li dir="auto">“{{ n.quote }}” → {{ n.suggestion }}</li>{% endfor %}</ul>
+  {% endif %}
+  <p class="muted">Written by {{ report.ai_model }}. AI text can be wrong: check it before sharing.</p>
+</section>
+{% else %}
+<section class="card">
+  <p class="muted">No AI summary or tips: {{ report.ai_error }}</p>
+</section>
+{% endif %}
+{% endblock %}

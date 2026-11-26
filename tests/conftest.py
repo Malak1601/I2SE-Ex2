@@ -19,6 +19,7 @@ def app(tmp_path):
         "DATABASE": str(tmp_path / "test.sqlite3"),
         "STUDENTS_FILE": str(students_csv),
         "EXTRA_STUDENTS": "",
+        "OPENAI_API_KEY": None,   # tests never call the real AI, even if .env has a key
         "LECTURER_PIN": PIN,
     })
     yield app

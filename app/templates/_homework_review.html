@@ -1,0 +1,64 @@
+{# The review, shared by the student page and the lecturer page.
+   `lecturer_view` adds what only the lecturer may see (which submission is similar). #}
+{% macro show(review, lecturer_view) %}
+{% set s = review.stats %}{% set c = review.comparison %}
+<section class="card">
+  <h2>Review of <a href="{{ review.repo }}" target="_blank" rel="noopener">{{ review.repo.split('github.com/')[1] }}</a></h2>
+  {% if review.from_cache %}<p class="muted">Reviewed in the last hour, so this is the same review.</p>{% endif %}
+  <div class="tiles">
+    <div class="tile"><b>{{ s.readme_words }}</b><span>README words</span></div>
+    <div class="tile"><b>{{ s.code_lines }}</b><span>lines of code ({{ s.code_files }} files)</span></div>
+    <div class="tile"><b>{{ s.test_files }}</b><span>test files</span></div>
+    <div class="tile"><b>{{ s.doc_files }}</b><span>other documents</span></div>
+  </div>
+</section>
+
+{% if c.class_size %}
+<section class="card">
+  <h2>Compared with the class <span class="muted">({{ c.class_size }} other submissions, anonymous)</span></h2>
+  <ul>
+    <li>README longer than <strong>{{ c.readme_words_better_than }}%</strong> of the class.</li>
+    <li>More code than <strong>{{ c.code_lines_more_than }}%</strong> of the class (more is not better: clear and tested is).</li>
+    <li>More test files than <strong>{{ c.test_files_more_than }}%</strong>; {{ c.class_with_tests_percent }}% of the class has tests.</li>
+  </ul>
+  {% if c.most_similar_percent >= 50 %}
+    <p class="verdict alert">⚠ About {{ c.most_similar_percent }}% of the code is very similar to another submission.
+      {% if lecturer_view %}Most similar: <a href="{{ c.most_similar_url }}" target="_blank" rel="noopener">{{ c.most_similar_url }}</a>{% endif %}</p>
+  {% else %}
+    <p class="verdict ok">✔ Original code: at most {{ c.most_similar_percent }}% in common with any other submission
+      (honest submissions share up to ~16%; a renamed copy shares ~80%).</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Ex1 checklist</h2>
+  <table>
+    <tr><th>Requirement</th><th>Found?</th>{% if c.class_size %}<th>Class</th>{% endif %}</tr>
+    {% for item, done in s.checklist.items() %}
+      <tr><td>{{ item }}</td>
+        <td>{% if done %}<span class="tag good">yes</span>{% else %}<span class="tag bad">not found</span>{% endif %}</td>
+        {% if c.class_size %}<td class="muted">{{ c.class_checklist_percent[item] }}% have it</td>{% endif %}</tr>
+    {% endfor %}
+  </table>
+  <p class="muted">Found by simple signals in the files (names, README text). "Not found" means
+    we could not see it, not necessarily that it is missing.</p>
+</section>
+
+{% if review.ai %}
+<section class="card">
+  <h2>Feedback</h2>
+  <p>{{ review.ai.summary }}</p>
+  {% if review.ai.strengths %}<h3>Strengths</h3><ul>{% for x in review.ai.strengths %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+  {% if review.ai.issues %}
+    <h3>Issues and how to fix them</h3>
+    <ul>{% for i in review.ai.issues %}<li><strong>{{ i.where }}</strong>: {{ i.problem }}<br><span class="muted">Fix:</span> {{ i.fix }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if review.ai.next_steps %}<h3>Next steps</h3><ol>{% for x in review.ai.next_steps %}<li>{{ x }}</li>{% endfor %}</ol>{% endif %}
+  <p class="muted">Written by {{ review.ai_model }} from the README and the largest code files; the code was
+    not run. AI feedback can be wrong.</p>
+</section>
+{% else %}
+<section class="card"><p class="muted">No written feedback: {{ review.ai_error }}</p></section>
+{% endif %}
+{% endmacro %}

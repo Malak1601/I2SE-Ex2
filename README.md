@@ -21,8 +21,8 @@ lecturer uses a laptop connected to the projector.
 | 1b | **Photo check**: count the people in a class photo and compare with the check-ins | ✅ Done |
 | 2 | **Anonymous comments & suggestions** (live, and after class) + **"I'm lost" button** | ✅ Done |
 | 3 | **On-the-spot polls**: one click for common questions, or write your own | ✅ Done |
-| 4 | ML summary of a recorded lecture (from its transcript) | ⏳ Planned |
-| 5 | LLM review of homework repos, with comparison to other submissions | ⏳ Planned |
+| 4 | **Lecture report** for the lecturer: pace, filler words, stutters, silences, student participation + AI summary and 3 tips | ✅ Done |
+| 5 | **Homework review**: Ex1 checklist, anonymous comparison with the class, **copy detection**, AI feedback | ✅ Done |
 
 **Out of scope** (per the assignment guidelines): integration with Moodle or Zoom, and storing
 personal information. Students are identified only by the name on the class list.
@@ -112,6 +112,64 @@ asked us not to waste class time on phones.
 Updates use simple polling (the page asks the server every 1–3 seconds) rather than
 WebSockets: easier to build, test and explain, and fast enough for a classroom.
 
+## Lecture report (feature 4)
+
+In class the lecturer asked for a tool that helps lecturers **improve their teaching** (pace,
+language, stuttering) with a **short** report, and called Zoom's automatic summary "nothing to
+write home about". The lecturer uploads the recording's transcript (Zoom exports a `.vtt`;
+`.srt` and `.txt` work too) and gets:
+
+- **Measured by OnceIn** (exact, free, offline): words per minute overall and per 10 minutes,
+  filler words (אממ, כאילו, בעצם, um, you know…), repeated words ("בעצם בעצם"), long silences,
+  and, when the transcript names speakers, how much of the time the lecturer talked and how
+  many questions students asked.
+- **Written by AI** (if an OpenAI key is set): a summary for students with chapters, **3 concrete
+  tips**, and language notes.
+
+Working from the transcript rather than the video keeps it simple: a 90-minute video is ~1 GB,
+its transcript ~100 KB. The transcript is analysed and discarded; only the report is stored.
+A synthetic sample is in `data/samples/lecture_sample.vtt`.
+
+## Homework review (feature 5)
+
+Students (at `/homework`, linked from the class page) and the lecturer paste a GitHub link
+and get:
+
+- **An Ex1 checklist** (README, SRS, algorithm, NRRD data, tests, demo command, results video,
+  FPS), with the share of the class that has each item.
+- **An anonymous comparison with the class**: "README longer than 58% of the class", tests, code size.
+- **Copy detection**: code is compared after replacing every name, number and text with a
+  placeholder, so renaming variables does not hide a copy. Students only see a warning;
+  **the lecturer sees which submissions are similar**, and a list of all similar pairs.
+- **AI feedback** (if a key is set): strengths, issues with the file and a fix, next steps.
+
+The class profile is built once from the list of links (e.g. the form export):
+
+```bash
+.venv/bin/flask --app app build-class-profile private/ex1_repos.txt
+```
+
+Repositories are downloaded and **read in memory only; their code is never run**. Repos that
+are too large (students commit NRRD volumes and videos) fall back to downloading only their
+text files. The same repo within an hour reuses its review, and each person can request
+5 new reviews per hour, which keeps the AI cost small. On the real Ex1 class (54 repositories):
+all 54 measured; no pair shares more than 16% of its code, while a renamed copy scores ~80%.
+
+## The AI key (features 4 and 5)
+
+Everything works without a key; only the AI-written parts are skipped. To turn them on:
+
+```bash
+cp .env.example .env
+```
+
+Put your OpenAI key in `.env` (`OPENAI_API_KEY=sk-...`). The file is git-ignored, so the key is
+never pushed to GitHub. Never paste the key into code or chat. Then check it with one tiny request:
+
+```bash
+.venv/bin/flask --app app check-ai
+```
+
 ## Running it
 
 Requires Python 3.10+.
@@ -156,6 +214,8 @@ Phones must be able to reach the server. Either:
 | `YOLO_IMAGE_SIZE` | `1920` | Size the photo is analysed at (640 misses the back rows) |
 | `PHOTO_TOLERANCE_PERCENT` | `10` | Photo vs. check-ins difference treated as normal (min. 2 people) |
 | `POLL_SECONDS` | `120` | A poll closes by itself after this time |
+| `OPENAI_API_KEY` | (none) | Turns on the AI-written parts of features 4 and 5 (put it in `.env`) |
+| `OPENAI_MODEL` | `gpt-5.4-mini` | OpenAI model for features 4 and 5 |
 | `PORT` | `5000` | Port for `run.py` |
 
 ### Class list
@@ -203,6 +263,16 @@ The tests use a fresh temporary database for every test and cover:
   1 or 5 answers, duplicates, too long), comments stored without the student, spam limit,
   comments after class, "I'm lost" counts each phone once and fades after 5 minutes, and the
   full flow through the web pages (results hidden from students until the poll closes).
+- **`TranscriptParser`** / **`LectureAnalyzer`** / **`LectureReportService`**: Zoom VTT with speakers,
+  SRT, plain text, old Hebrew encoding, bad files; pace, the 3 planted stutters, Hebrew filler
+  words (without matching inside longer words), long silences, lecturer vs. students; the AI
+  answer is trimmed to the expected shape; without a key or when the AI fails the report still
+  has its measurements; the transcript is not stored.
+- **`HomeworkReviewService`** and friends (with a fake GitHub and a fake AI, so tests are offline):
+  real messy links from the Ex1 form, zip limits (no binaries, skipped folders, huge files), the
+  text-only fallback for large repos, a renamed copy is detected and different code is not,
+  the Ex1 checklist, class comparison excludes the repo itself, the AI never sees who is similar,
+  reviews are reused for an hour, 5 per hour per person, students never see other students' links.
 - **`ClassListReader`**: the Moodle export with Hebrew or English columns, simple name CSVs,
   rows with missing cells, extra spaces and repeats; emails are never kept; unknown columns
   and other file types give a clear error; the list loads once and never duplicates.
@@ -219,7 +289,8 @@ app/
   class_list.py        ClassListReader: reads the lecturer's class list (names only)
   db.py                SQLite connection per request + import-students command
   schema.sql           tables: students, sessions, checkins, qr_tickets, photo_checks,
-                       polls, poll_options, votes, comments, lost_signals
+                       polls, poll_options, votes, comments, lost_signals,
+                       lecture_reports, class_repos, homework_reviews
   models.py            Student, ClassSession, CheckIn, AttendanceRow (data classes)
   repositories.py      the only place with SQL (Repository pattern)
   services/
@@ -229,12 +300,17 @@ app/
     export_service.py      AttendanceExporter: CSV / Excel files
     headcount_service.py   HeadcountService + PeopleDetector (YOLO): photo check
     live_class_service.py  PollService, FeedbackService: polls, comments, "I'm lost"
+    lecture_report_service.py  TranscriptParser, LectureAnalyzer, LectureReportService (feature 4)
+    homework_service.py    links, RepoFetcher, RepoAnalyzer, ClassProfile, HomeworkReviewService (feature 5)
+    llm.py                 LLMClient: OpenAIClient / NoLLM (the AI text model)
   routes/
     lecturer.py        login, lectures, live QR page, mode switch, status JSON, exports
     student.py         scan → choose name → checked in; class page (poll, comments, lost)
   templates/           HTML pages (Jinja2)
   static/style.css     mobile-friendly styling, no external CDN
 data/students.csv      placeholder class list (used when the real one is absent)
+data/samples/          a synthetic lecture transcript for trying feature 4
+.env.example           template for the git-ignored .env (OpenAI key, PIN, secret)
 private/               real course data: class list, photos (git-ignored, never pushed)
 docs/demo_script.md    step-by-step plan for the in-class demo
 docs/tools_report.md   tools we tested on real data, and what we chose

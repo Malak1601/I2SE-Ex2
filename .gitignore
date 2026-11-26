@@ -18,3 +18,6 @@ private/
 
 # Downloaded AI model files (large, re-downloaded automatically)
 models/
+
+# Secrets (OpenAI key): never commit
+.env

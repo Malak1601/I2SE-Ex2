@@ -8,3 +8,5 @@ pytest==9.2.0
 #   .venv/bin/pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 # The app and its tests also work without these; only the photo check is then unavailable.
 ultralytics==8.4.218
+openai==3.59.0
+python-dotenv==1.2.4
