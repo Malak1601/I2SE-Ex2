@@ -1,0 +1,7 @@
+# The photo check (counting people with YOLO). Large, so it is separate:
+# without it the app and all tests still work; only the photo check says it is unavailable.
+#
+# Install PyTorch's small CPU-only build FIRST, otherwise pip downloads the much bigger GPU build:
+#   .venv/bin/pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+#   .venv/bin/pip install -r requirements-photo.txt
+ultralytics==8.4.218

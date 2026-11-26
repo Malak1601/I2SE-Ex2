@@ -91,7 +91,7 @@ laptop connected to the projector.
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Phones cannot reach the laptop on university Wi-Fi | Demo fails | Deploy online (HTTPS), or use a phone hotspot; recorded backup video |
+| Phones cannot reach the laptop on university Wi-Fi | Demo fails | Cloudflare tunnel: an https address that works on mobile data (tested from outside); recorded backup video |
 | One-time QR creates a queue in a big class | Slow check-in | Switch to rotating QR with one click |
 | The photo under-counts hidden people | False alarms | A margin (at least 2 people or 10 %); the result is only a hint for the lecturer |
 | No AI key or no credit | No AI text | Every feature works without AI; measurements still shown |

@@ -24,7 +24,7 @@ A KISS web app for in-person lectures that covers all five requested features:
   still scored 80 %: the class shows no copying.
 - **AI (live, `gpt-5.4-mini`):** a Hebrew lecture report with tips based on our measurements in
   4.9 s; a homework review naming real files with concrete fixes in 8.7 s.
-- **Quality:** 164 automated tests, 92 % line coverage, all offline.
+- **Quality:** 167 automated tests, 92 % line coverage, all offline.
 
 ## What worked well
 
@@ -34,9 +34,10 @@ A KISS web app for in-person lectures that covers all five requested features:
   fallback, and the copy-detection threshold all came from measurements, not guesses.
 - **"Measure first, AI second":** every feature works without an AI key, the numbers are exact,
   and AI calls are small and cheap.
-- **Small, layered code** made each rule easy to test; testing found six real bugs (two
-  time-boundary bugs, a Python naming trap, a speaker-name rule, a stale cached review, and
-  command-line tools that only worked through the `flask` command).
+- **Small, layered code** made each rule easy to test; testing found eight real bugs (two
+  time-boundary bugs, a Python naming trap, a speaker-name rule, a stale cached review,
+  command-line tools that only worked through the `flask` command, a phone cookie not marked
+  secure behind the tunnel, and a missing requirement).
 
 ## Limitations (honest)
 
@@ -52,7 +53,7 @@ A KISS web app for in-person lectures that covers all five requested features:
 1. Field-test the QR from the back row with several phone models, and measure check-in time per student.
 2. Let the lecturer publish the lecture summary to the students' class page.
 3. Show "tap your seat on the photo" when the photo check finds more check-ins than people.
-4. Deploy on a permanent HTTPS address for the whole semester.
+4. Use a permanent address (a named Cloudflare tunnel or a paid host) instead of the demo's random one.
 
 ## What we learned
 

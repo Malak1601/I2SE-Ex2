@@ -37,6 +37,10 @@ class Config:
     # If empty, the address the lecturer used to open the page is used.
     PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "")
 
+    # Set to 1 when the app runs behind a tunnel or proxy (e.g. scripts/demo_online.sh):
+    # then the app trusts the X-Forwarded-* headers to know the original https address.
+    TRUST_PROXY = os.environ.get("TRUST_PROXY") == "1"
+
     # How often the QR code on the projector changes (seconds).
     QR_ROTATION_SECONDS = int(os.environ.get("QR_ROTATION_SECONDS", "30"))
 
@@ -75,3 +79,15 @@ class Config:
     # Extra names always added to the list, separated by ";" (e.g. so the lecturer can try
     # check-in during the demo). Set to an empty value to add none.
     EXTRA_STUDENTS = os.environ.get("EXTRA_STUDENTS", "Lecturer (demo)")
+
+
+def public_safety_problems(config) -> list[str]:
+    """Reasons it is NOT safe to put this app on the internet with these settings."""
+    problems = []
+    if config["SECRET_KEY"] in ("dev-secret-change-me", "change-me-to-a-long-random-text") \
+            or len(config["SECRET_KEY"]) < 24:
+        problems.append("SECRET_KEY is the default or too short: set a long random one in .env.")
+    pin = config["LECTURER_PIN"]
+    if pin in ("1234", "0000", "1111", "123456") or len(pin) < 6:
+        problems.append("LECTURER_PIN is too easy to guess: set at least 6 characters in .env.")
+    return problems

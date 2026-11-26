@@ -123,7 +123,7 @@ Priority: **M** = must, **S** = should.
 | NFR-05 Security | Lecturer pages need the PIN; QR tokens cannot be guessed (HMAC / 96-bit random); student repositories are never executed; cookies are SameSite=Lax and HttpOnly. | Code review and tests |
 | NFR-06 Reliability | Every feature works without the AI; AI answers are validated and trimmed. | Tests with a failing and a missing AI |
 | NFR-07 Maintainability | Layers (routes → services → repositories → database); AI and detector behind interfaces. | Class diagrams in [design.md](design.md) |
-| NFR-08 Testability | Automated tests run offline in seconds. | 164 tests, 92 % line coverage, about 20 s |
+| NFR-08 Testability | Automated tests run offline in seconds. | 167 tests, 92 % line coverage, about 20 s |
 | NFR-09 Portability | Runs on any OS with Python 3.10+. | Tested on Linux (WSL) |
 | NFR-10 Language | Hebrew names and text display correctly (right-to-left) and export correctly to Excel. | `dir="auto"`, `<bdi>`, UTF-8 BOM in CSV |
 

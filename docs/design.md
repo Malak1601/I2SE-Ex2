@@ -562,3 +562,4 @@ one "I'm lost" row per phone (primary key).
 | D8 | **Transcript, not video**, for the lecture report | Upload the video and transcribe it | Zoom already produces the transcript; 100 KB instead of 1 GB |
 | D9 | **SQLite + server-rendered HTML** | PostgreSQL / Firebase; React | One file, no setup; a class of ~100 is a small load (WAL mode); every page is explainable |
 | D10 | **Lecturer PIN** | Accounts, OAuth | One lecturer per class; KISS. Limitation documented |
+| D11 | **Laptop + Cloudflare quick tunnel** for the live demo | Free hosting (Render, PythonAnywhere); same Wi-Fi only | Free hosting has 512 MB of memory, too little for the photo model; university Wi-Fi often blocks phone-to-laptop traffic. The tunnel gives an `https` address that works on mobile data, with no account. The app refuses to go online with a weak PIN or the default secret |

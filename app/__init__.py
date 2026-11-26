@@ -6,6 +6,7 @@ fresh app with their own temporary database.
 from pathlib import Path
 
 from flask import Flask, redirect, url_for
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import db
 from .config import Config
@@ -16,6 +17,12 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.config.from_object(Config)
     if test_config:
         app.config.update(test_config)
+
+    if app.config["TRUST_PROXY"]:
+        # Behind a tunnel: the original address was https://..., not http://localhost.
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+    if app.config["PUBLIC_BASE_URL"].startswith("https://"):
+        app.config["SESSION_COOKIE_SECURE"] = True  # cookies only travel over https
 
     db.init_app(app)
     app.extensions["people_detector"] = _people_detector(app)

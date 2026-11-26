@@ -6,8 +6,9 @@ notice before each step.
 
 ## Before the lecture (also the day before)
 
-- [ ] The app is reachable from phones: deployed online (HTTPS), or laptop + phones on the same
-      Wi-Fi / a phone hotspot. **Test with a real phone** (iPhone and Android if possible).
+- [ ] Start it online: `bash scripts/demo_online.sh`, then open the lecturer page through the
+      printed `https://….trycloudflare.com` address. **Test with a real phone on mobile data**
+      (iPhone and Android if possible). The address changes each time the script starts.
 - [ ] `.env`: your own `LECTURER_PIN` and `SECRET_KEY`; `OPENAI_API_KEY` set and `flask check-ai` OK.
 - [ ] The real class list is loaded (104 students + `Lecturer (demo)`).
 - [ ] **Warm up the photo model:** do one photo check before class (the first one takes ~5 s).
@@ -29,7 +30,7 @@ notice before each step.
 | **3:00–3:40** Class pulse | A quick poll "Did you understand this part?"; bars grow live; a few "😕 I'm lost" and an anonymous question appear. | "Anonymous, so shy students take part. The poll closes itself after 2 minutes: you asked us not to waste class time on phones." |
 | **3:40–4:10** Lecture report | Open the prepared report: pace, filler words, the "בעצם בעצם" repetitions, talking share, 3 tips. | "A short report that helps the lecturer improve: what you asked for, unlike Zoom's summary." |
 | **4:10–4:40** Homework review | The prepared review: Ex1 checklist, "README longer than 58% of the class", copy check. | "We measured all 54 Ex1 submissions. A copy with every variable renamed scores 80%; honest pairs at most 16%. No copies in this class." |
-| **4:40–5:00** Close | **Close check-in → Download Excel** (Present/Absent for all 104). | "164 automated tests, 92% coverage; everything measured on your real data. Thank you!" |
+| **4:40–5:00** Close | **Close check-in → Download Excel** (Present/Absent for all 104). | "167 automated tests, 92% coverage; everything measured on your real data. Thank you!" |
 
 ## If something goes wrong
 

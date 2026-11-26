@@ -1,5 +1,7 @@
 # OnceIn: scan once, you're in
 
+[![tests](https://github.com/Malak1601/I2SE-Ex2/actions/workflows/tests.yml/badge.svg)](https://github.com/Malak1601/I2SE-Ex2/actions/workflows/tests.yml)
+
 A simple web-based teaching tool built around a **one-time QR check-in**.
 
 Introduction to Software Engineering (OOP/OOD), Ariel University, **Ex2: Vibe Coding & Deep Designing**.
@@ -191,13 +193,20 @@ Requires Python 3.10+.
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python run.py
 ```
 
-The second line installs the small CPU-only version of PyTorch, needed only for the photo check.
+That is enough for every feature except the photo check. For the photo check, also install the
+AI model's library (the first command gets PyTorch's small CPU-only build):
+
+```bash
+.venv/bin/pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+.venv/bin/pip install -r requirements-photo.txt
+```
+
 The first photo check downloads the YOLO model (~20 MB) into `models/`.
+`run.py` uses Waitress, a production web server (set `FLASK_DEBUG=1` for the development server).
 
 Open <http://localhost:5000> and log in with PIN **1234** (the default for development).
 
@@ -209,8 +218,20 @@ Phones must be able to reach the server. Either:
   address (e.g. `http://192.168.1.20:5000`), not `localhost`, because the QR code uses that address.
   You can also set it explicitly with `PUBLIC_BASE_URL`. University Wi-Fi often blocks
   device-to-device traffic, so a phone hotspot is a good backup.
-- **Deployed (recommended for the class demo):** host it on a service such as Render or
-  PythonAnywhere, which gives an `https://` address any phone can open.
+- **Online through a tunnel (recommended for the class demo):**
+
+  ```bash
+  bash scripts/demo_online.sh
+  ```
+
+  It runs the app on the laptop and opens a free Cloudflare quick tunnel: a random
+  `https://….trycloudflare.com` address that any phone can open, on any Wi-Fi or mobile data,
+  with no account. Open the lecturer page through that address. Ctrl+C closes it.
+  It needs [`cloudflared`](https://github.com/cloudflare/cloudflared/releases) and refuses to go
+  online with the default `SECRET_KEY` or a guessable `LECTURER_PIN` (set both in `.env`).
+
+  Why not a hosting service such as Render? Their free plans have 512 MB of memory, less than
+  the photo check's AI model needs; on the laptop every feature works.
 
 ### Settings (environment variables)
 
@@ -231,6 +252,7 @@ Phones must be able to reach the server. Either:
 | `POLL_SECONDS` | `120` | A poll closes by itself after this time |
 | `OPENAI_API_KEY` | (none) | Turns on the AI-written parts of features 4 and 5 (put it in `.env`) |
 | `OPENAI_MODEL` | `gpt-5.4-mini` | OpenAI model for features 4 and 5 |
+| `TRUST_PROXY` | off | `1` behind a tunnel/proxy, so the app knows the original `https` address (set by `demo_online.sh`) |
 | `PORT` | `5000` | Port for `run.py` |
 
 ### Class list
@@ -325,6 +347,8 @@ app/
   static/style.css     mobile-friendly styling, no external CDN
 data/students.csv      placeholder class list (used when the real one is absent)
 data/samples/          a synthetic lecture transcript for trying feature 4
+scripts/demo_online.sh puts the app online for the demo (Cloudflare quick tunnel)
+.github/workflows/     runs all tests on GitHub after every push
 .env.example           template for the git-ignored .env (OpenAI key, PIN, secret)
 private/               real course data: class list, photos (git-ignored, never pushed)
 docs/                  SoW, SRS, use cases, design (UML), testing strategy, tools report,

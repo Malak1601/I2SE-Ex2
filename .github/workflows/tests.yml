@@ -1,0 +1,26 @@
+# Runs all tests on GitHub after every push, on a clean machine.
+# The photo-check AI library (YOLO) is not installed here on purpose: the tests use a
+# fake detector, and this also proves the app works without it. No AI key is used.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: pip install -r requirements.txt
+      - name: Run the tests
+        run: python -m pytest --cov=app --cov-report=term

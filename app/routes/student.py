@@ -44,8 +44,11 @@ def _render(template: str, status: int = 200, **context):
     device_id, is_new = _device_id()
     resp = current_app.make_response((render_template(template, **context), status))
     if is_new:
+        # Secure (https only) when the request is https, or the app runs on an https address
+        # behind a tunnel (the tunnel talks to us over plain http on this computer).
+        secure = request.is_secure or current_app.config.get("SESSION_COOKIE_SECURE", False)
         resp.set_cookie(DEVICE_COOKIE, device_id, max_age=ONE_YEAR, httponly=True,
-                        samesite="Lax", secure=request.is_secure)
+                        samesite="Lax", secure=secure)
     return resp
 
 

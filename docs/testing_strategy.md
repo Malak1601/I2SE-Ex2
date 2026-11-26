@@ -14,8 +14,10 @@
 |---|---|---|---|
 | **Unit** | One class at a time, with controlled time and fake dependencies | `pytest` | Every change |
 | **Integration (HTTP)** | Full flows through the web routes with a temporary database: scan → check-in → status → export; poll; review | Flask test client | Every change |
+| **Continuous integration** | All tests on a clean machine after every push, without the YOLO library (proves the app works without it) | GitHub Actions (`.github/workflows/tests.yml`) | Every push |
 | **Concurrency** | Many phones scanning the same one-time code at once | 10 parallel `curl` requests on the running server | Before the demo |
 | **Real-data experiments** | YOLO settings on 21 class photos; copy detection on 54 real repositories | `scripts/benchmark_headcount.py`, `flask build-class-profile` | When choosing settings |
+| **Online (through the tunnel)** | The real public `https` address from outside: login, QR content, phone check-in, a friend's photo refused, class page, http→https | `scripts/demo_online.sh` + `curl` | Before the demo |
 | **Manual / demo rehearsal** | Real phones (iPhone + Android), projector distance, network | [demo_script.md](demo_script.md) checklist | Before class |
 
 ## 3. Test doubles (fakes)
@@ -32,7 +34,7 @@ Each test app also sets `OPENAI_API_KEY = None`, so tests can never use a real k
 
 ## 4. Tests per class
 
-Total: **164 tests**, all passing, in about 20 seconds.
+Total: **167 tests**, all passing, in about 20 seconds.
 
 | Class / unit (component) | Test file | Tests | What is checked |
 |---|---|---|---|
@@ -45,7 +47,7 @@ Total: **164 tests**, all passing, in about 20 seconds.
 | `PollService`, `FeedbackService` | `test_live_class.py` | 29 | One vote per phone; checked-in phones only; auto-close at 2 min; a new poll closes the old one; invalid polls; comments anonymous, rate-limited, accepted after class; "I'm lost" counts once per phone and fades at 5 min; full flow through the pages; results hidden until close; HTML shown as text |
 | `TranscriptParser`, `LectureAnalyzer`, `LectureReportService` | `test_lecture_report.py` | 25 | VTT with speakers, SRT, TXT, old Hebrew encoding, bad files; pace and fast segments; the 3 planted stutters; Hebrew fillers not matched inside longer words; long silences; lecturer vs. students; AI answer trimmed; works without AI and when AI fails; transcript not stored |
 | `parse_repo_link`, `RepoFetcher`, `fingerprint`, `RepoAnalyzer`, `ClassProfile`, `HomeworkReviewService` | `test_homework.py` | 33 | Real messy link patterns; non-repository links; zip limits (binaries, skipped folders, huge files); text-only fallback; **renamed copy detected**, different code not, comments ignored; Ex1 checklist; comparison excludes the repo itself; AI never sees who is similar; 1-hour reuse; 5 per hour; students never see other students' links; rebuilding the class profile clears saved reviews |
-| Routes (lecturer + student) | `test_routes.py` | 15 | Login required; wrong PIN; no redirect to other sites; QR is an SVG; full check-in flow and export; invalid/expired token; submit without scan; friend from the same phone; closed lecture; 404s; one-time QR mode; mode switch |
+| Routes (lecturer + student) | `test_routes.py` | 18 | Login required; wrong PIN; no redirect to other sites; QR is an SVG; full check-in flow and export; invalid/expired token; submit without scan; friend from the same phone; closed lecture; 404s; one-time QR mode; mode switch; behind a tunnel the QR uses https; secure phone cookie on https; unsafe settings refused online |
 
 ## 5. Coverage
 
@@ -103,6 +105,8 @@ Measured with `pytest --cov=app`: **92 % of all lines**.
 | Helper functions named like their modules were replaced by the module on import | `test_upload_and_view_report` | Renamed the helpers |
 | Speaker names with digits ("Student 1") were rejected | Sample transcript analysis | Reject only links and emails |
 | A review saved before the class profile existed was reused for an hour without a comparison | Live AI test | Rebuilding the profile clears saved reviews |
+| The phone cookie was not marked Secure when the app ran on https behind the tunnel | Online test from outside | Secure whenever the app's address is https |
+| Pillow was used but not listed in the requirements (YOLO installed it silently) | Clean install without YOLO, as on CI | Listed explicitly |
 | Command-line tools failed when not started through the `flask` command | `test_rebuilding_the_class_profile_clears_saved_reviews` | `@with_appcontext` on each command |
 
 ## 9. How to run

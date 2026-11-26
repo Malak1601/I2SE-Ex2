@@ -153,3 +153,39 @@ def test_lecturer_can_switch_modes(app, lecturer):
     assert lecturer.get(f"/lecturer/sessions/{sid}/status").get_json()["mode"] == "projector"
     assert app.test_client().get(f"/checkin/{sid}?t={current_token(app, sid)}").status_code == 200
     assert lecturer.post(f"/lecturer/sessions/{sid}/mode", data={"mode": "nonsense"}).status_code == 400
+
+
+# ----- running on the internet (tunnel / proxy) -----------------------------
+def test_behind_a_tunnel_the_qr_uses_https(tmp_path):
+    from app import create_app
+    from tests.conftest import PIN
+    csv = tmp_path / "s.csv"
+    csv.write_text("name\nAlice\n", encoding="utf-8")
+    app = create_app({"TESTING": True, "SECRET_KEY": "t", "LECTURER_PIN": PIN, "TRUST_PROXY": True,
+                      "DATABASE": str(tmp_path / "db.sqlite3"), "STUDENTS_FILE": str(csv),
+                      "EXTRA_STUDENTS": "", "OPENAI_API_KEY": None})
+    # create_app reads TRUST_PROXY from the config it was given
+    client = app.test_client()
+    tunnel = {"X-Forwarded-Proto": "https", "X-Forwarded-Host": "class-demo.trycloudflare.com"}
+    client.post("/lecturer/login", data={"pin": PIN}, headers=tunnel)
+    sid = start_lecture(client)
+    url = client.get(f"/lecturer/sessions/{sid}/status", headers=tunnel).get_json()["checkin_url"]
+    assert url.startswith("https://class-demo.trycloudflare.com/checkin/")
+
+
+def test_unsafe_settings_are_refused_on_the_internet():
+    from app.config import public_safety_problems
+    assert len(public_safety_problems({"SECRET_KEY": "dev-secret-change-me", "LECTURER_PIN": "1234"})) == 2
+    assert public_safety_problems({"SECRET_KEY": "x" * 40, "LECTURER_PIN": "kiss-2026"}) == []
+
+
+def test_on_an_https_address_the_phone_cookie_is_secure(tmp_path):
+    from app import create_app
+    csv = tmp_path / "s.csv"
+    csv.write_text("name\nAlice\n", encoding="utf-8")
+    app = create_app({"TESTING": True, "SECRET_KEY": "t", "DATABASE": str(tmp_path / "db.sqlite3"),
+                      "STUDENTS_FILE": str(csv), "EXTRA_STUDENTS": "", "OPENAI_API_KEY": None,
+                      "PUBLIC_BASE_URL": "https://class-demo.trycloudflare.com"})
+    resp = app.test_client().get("/checkin/999?t=x")   # any student page sets the phone cookie
+    cookie = next(h for h in resp.headers.getlist("Set-Cookie") if h.startswith("device_id="))
+    assert "Secure" in cookie and "HttpOnly" in cookie and "SameSite=Lax" in cookie
