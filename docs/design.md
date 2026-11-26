@@ -552,7 +552,7 @@ one "I'm lost" row per phone (primary key).
 
 | # | Decision | Alternatives considered | Why |
 |---|---|---|---|
-| D1 | **One-time QR** (each code works for one scan) as the default check-in | Rotating QR (most other solutions), static QR, typed code, GPS | A rotating code can be photographed and sent home while it is valid; a one-time code cannot. Rotating QR kept as a one-click option for big classes (speed vs. security trade-off) |
+| D1 | **One-time QR** (each code works for one scan) as the default check-in | Rotating QR (most other solutions), static QR, typed code, GPS | A rotating code can be photographed and used by anyone, unnoticed, for up to 60 s. A one-time code works for one person only, within seconds (before the next scan, max 20 s), and a cheat is visible to the next student. Not impossible: the photo check covers the rest. Rotating QR kept as a one-click option for big classes (speed vs. security trade-off) |
 | D2 | Count people with **YOLO locally at 1920 px** | Cloud multimodal LLM; face recognition | Measured on the lecturer's 21 photos: 640 px finds only a third; 1920 px finds real people only. LLMs miscount crowds. Local = free, offline, private. No faces stored |
 | D3 | **Polling** for live updates | WebSockets | Simpler to build, test and explain; 1–3 s is fast enough for a class |
 | D4 | **Names only** from the class list | Emails, IDs, Google sign-in | The assignment excludes personal information; sign-in adds friction (KISS) |

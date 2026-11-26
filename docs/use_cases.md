@@ -37,7 +37,7 @@ flowchart LR
 | # | As a… | I want to… | So that… |
 |---|---|---|---|
 | CS-1 | student | check in by scanning one QR code and tapping my name | I don't waste class time or install anything |
-| CS-2 | lecturer | know that a photo of the QR sent home does not work | attendance means the student was really in the room |
+| CS-2 | lecturer | know that a photo of the QR sent home is worth seconds at most, and gets noticed | attendance means the student was really in the room |
 | CS-3 | lecturer | see how many people are really in the room | I notice friends checking in for absent students |
 | CS-4 | lecturer | download an Excel sheet of the attendance | I keep records without typing |
 | CS-5 | shy student | say I'm lost without anyone knowing it's me | the lecturer slows down and I'm not embarrassed |
@@ -68,6 +68,7 @@ flowchart LR
 
 **Alternatives**
 - 2a. The code was already used (e.g. a photo sent to a friend) → "This code was already used. Scan the new code on the screen."
+- 2a'. A friend at home scanned a photo of this code a moment earlier → the friend got in; the student in class sees 2a and scans the next code (the attempt is visible; see the photo check).
 - 2b. Two phones scan the same code at the same moment → exactly one continues; the other sees 2a.
 - 2c. The code waited 20 s unscanned → it was replaced; a photo of it is refused (2a).
 - 4a. The student takes longer → the scan gives a 5-minute pass; refreshing the page keeps it.

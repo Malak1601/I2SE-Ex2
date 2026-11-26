@@ -189,3 +189,16 @@ def test_on_an_https_address_the_phone_cookie_is_secure(tmp_path):
     resp = app.test_client().get("/checkin/999?t=x")   # any student page sets the phone cookie
     cookie = next(h for h in resp.headers.getlist("Set-Cookie") if h.startswith("device_id="))
     assert "Secure" in cookie and "HttpOnly" in cookie and "SameSite=Lax" in cookie
+
+
+def test_friend_who_scans_first_gets_in_but_the_next_student_notices(app, lecturer):
+    """The honest limit of the one-time QR (SRS E1b): a photo of a FRESH code works once,
+    for whoever scans first, and the student in class who scans next sees it was used."""
+    sid = start_lecture(lecturer, mode="door")
+    url = door_url(lecturer, sid)          # the cheater photographs this code before anyone scans
+    friend_at_home = app.test_client()
+    assert friend_at_home.get(url).status_code == 200        # the friend is faster: gets in
+    student_in_class = app.test_client()
+    resp = student_in_class.get(url)                         # the next student scans the same code
+    assert resp.status_code == 403 and "already used" in resp.text   # ...and notices
+    assert app.test_client().get(url).status_code == 403     # nobody else can use it

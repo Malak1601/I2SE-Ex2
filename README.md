@@ -54,12 +54,14 @@ The projector, or a tablet at the classroom entrance, shows a QR code. **Each co
 exactly one scan.** The moment a student scans it, it is used up and the screen shows a new
 one (it flashes "✔ Code used. Next student!").
 
-- A photo of the code sent to an absent friend is useless, because by the time the friend
-  opens it, it has already been used.
-- A code that nobody scans is replaced after 20 seconds, so a photo of an idle screen
-  also stops working.
+- A photo of a code that someone already scanned is useless.
+- To cheat, someone in the room must photograph a code **before anyone scans it**, send it, and
+  the friend must scan it **within seconds**: before the next student scans (or 20 seconds at
+  most, when an unscanned code is replaced). Even then the cheat is **visible**: the student in
+  class who was about to scan sees "This code was already used", and the photo check shows
+  more check-ins than people.
 - If two phones scan the same code at the same instant, the database lets exactly one
-  succeed (verified with 10 simultaneous scans: 1 accepted, 9 refused).
+  succeed (load test: 100 simultaneous scans of one code → 1 accepted, 99 refused).
 
 ### Rotating QR
 
@@ -99,13 +101,15 @@ lecturer's 21 photos: [docs/tools_report.md](docs/tools_report.md).
 
 | | One-time QR | Rotating QR |
 |---|---|---|
-| Sending the code to a friend | Impossible: used after one scan | Works until the code rotates (≤ 60 s) |
+| A photo of the code sent to a friend | Works only if used within seconds, before the next student scans (max 20 s), and the student in class notices | Works for anyone until the code rotates (up to 60 s), unnoticed |
 | Speed (~50 students attend, of 104 enrolled) | ~5 min (one at a time) | ~1 min (everyone at once) |
 | Best for | Students arriving one by one (screen at the door) | A full hall checking in together |
 
 Most check-in tools use a rotating code. We made the one-time code the default because it
-closes the "photo sent to a friend" loophole completely, and kept the rotating code as a
-fast alternative for large halls.
+shrinks the "photo sent to a friend" window from up to a minute to a few seconds and makes the
+attempt visible, and kept the rotating code as a fast alternative for large halls. No QR scheme
+can make cheating impossible (a student could also hand over their own phone), which is why the
+photo check exists.
 
 ## The live class channel (features 2 & 3)
 
@@ -348,6 +352,7 @@ app/
 data/students.csv      placeholder class list (used when the real one is absent)
 data/samples/          a synthetic lecture transcript for trying feature 4
 scripts/demo_online.sh puts the app online for the demo (Cloudflare quick tunnel)
+scripts/load_test_checkin.py  100 phones checking in at the same moment
 .github/workflows/     runs all tests on GitHub after every push
 .env.example           template for the git-ignored .env (OpenAI key, PIN, secret)
 private/               real course data: class list, photos (git-ignored, never pushed)

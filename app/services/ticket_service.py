@@ -2,7 +2,9 @@
 
 Idea: the QR code on the screen (projector, or a tablet at the door) works for
 exactly ONE scan. The moment a student scans it, it is used up and the screen
-shows a new one, so a photo of the code sent to an absent friend is useless.
+shows a new one. A photo of a used code is useless; a photo of a fresh code works only for
+the first person, within seconds, and the next student in class sees "already used".
+(No QR scheme makes sharing impossible; the photo check covers the rest.)
 
 Rules:
 - There is always at most one unused ticket per lecture (the one on the screen).

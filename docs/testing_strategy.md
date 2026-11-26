@@ -15,7 +15,7 @@
 | **Unit** | One class at a time, with controlled time and fake dependencies | `pytest` | Every change |
 | **Integration (HTTP)** | Full flows through the web routes with a temporary database: scan → check-in → status → export; poll; review | Flask test client | Every change |
 | **Continuous integration** | All tests on a clean machine after every push, without the YOLO library (proves the app works without it) | GitHub Actions (`.github/workflows/tests.yml`) | Every push |
-| **Concurrency** | Many phones scanning the same one-time code at once | 10 parallel `curl` requests on the running server | Before the demo |
+| **Load / concurrency** | 100 simulated phones (own cookies each) checking in at the same instant while the lecturer page polls; 100 phones scanning the same one-time code | `scripts/load_test_checkin.py` against the real Waitress server | Before the demo |
 | **Real-data experiments** | YOLO settings on 21 class photos; copy detection on 54 real repositories | `scripts/benchmark_headcount.py`, `flask build-class-profile` | When choosing settings |
 | **Online (through the tunnel)** | The real public `https` address from outside: login, QR content, phone check-in, a friend's photo refused, class page, http→https | `scripts/demo_online.sh` + `curl` | Before the demo |
 | **Manual / demo rehearsal** | Real phones (iPhone + Android), projector distance, network | [demo_script.md](demo_script.md) checklist | Before class |
@@ -34,7 +34,7 @@ Each test app also sets `OPENAI_API_KEY = None`, so tests can never use a real k
 
 ## 4. Tests per class
 
-Total: **167 tests**, all passing, in about 20 seconds.
+Total: **168 tests**, all passing, in about 20 seconds.
 
 | Class / unit (component) | Test file | Tests | What is checked |
 |---|---|---|---|
@@ -47,7 +47,7 @@ Total: **167 tests**, all passing, in about 20 seconds.
 | `PollService`, `FeedbackService` | `test_live_class.py` | 29 | One vote per phone; checked-in phones only; auto-close at 2 min; a new poll closes the old one; invalid polls; comments anonymous, rate-limited, accepted after class; "I'm lost" counts once per phone and fades at 5 min; full flow through the pages; results hidden until close; HTML shown as text |
 | `TranscriptParser`, `LectureAnalyzer`, `LectureReportService` | `test_lecture_report.py` | 25 | VTT with speakers, SRT, TXT, old Hebrew encoding, bad files; pace and fast segments; the 3 planted stutters; Hebrew fillers not matched inside longer words; long silences; lecturer vs. students; AI answer trimmed; works without AI and when AI fails; transcript not stored |
 | `parse_repo_link`, `RepoFetcher`, `fingerprint`, `RepoAnalyzer`, `ClassProfile`, `HomeworkReviewService` | `test_homework.py` | 33 | Real messy link patterns; non-repository links; zip limits (binaries, skipped folders, huge files); text-only fallback; **renamed copy detected**, different code not, comments ignored; Ex1 checklist; comparison excludes the repo itself; AI never sees who is similar; 1-hour reuse; 5 per hour; students never see other students' links; rebuilding the class profile clears saved reviews |
-| Routes (lecturer + student) | `test_routes.py` | 18 | Login required; wrong PIN; no redirect to other sites; QR is an SVG; full check-in flow and export; invalid/expired token; submit without scan; friend from the same phone; closed lecture; 404s; one-time QR mode; mode switch; behind a tunnel the QR uses https; secure phone cookie on https; unsafe settings refused online |
+| Routes (lecturer + student) | `test_routes.py` | 19 | Login required; wrong PIN; no redirect to other sites; QR is an SVG; full check-in flow and export; invalid/expired token; submit without scan; friend from the same phone; closed lecture; 404s; one-time QR mode; mode switch; behind a tunnel the QR uses https; secure phone cookie on https; unsafe settings refused online; the honest limit of the one-time QR (a friend who scans first gets in once, the next student notices) |
 
 ## 5. Coverage
 
@@ -70,7 +70,8 @@ Measured with `pytest --cov=app`: **92 % of all lines**.
 | Experiment | Data | Result | Decision |
 |---|---|---|---|
 | YOLO model × image size | Lecturer's 21 class photos | 640 px finds about a third of the students; 1920 px finds real people only | `yolo26s` at 1920 px (~1.5 s/photo) |
-| Simultaneous scans | 10 parallel requests, one one-time code | 1 accepted, 9 refused | Atomic `UPDATE … WHERE used_at IS NULL` works |
+| Whole class at once | 100 phones check in at the same instant (rotating QR), lecturer page polling | 100/100 recorded; counter exactly 100; all done in 4.3 s; median 1.2 s, slowest 2.5 s (client and server on one laptop) | Waitress with 16 threads + SQLite WAL is enough for a class |
+| Simultaneous scans | 100 phones, one one-time code | 1 accepted, 99 refused, 0 errors | Atomic `UPDATE … WHERE used_at IS NULL` works |
 | Copy detection | 54 real Ex1 repositories + renamed copy | Renamed copy 80 %; honest pairs ≤ 16 %, typical 4 % | Flag at 50 % |
 | Download of all submissions | 54 repositories | 16 were over 40 MB (committed data/videos) → text-only fallback → 54/54 | Fallback added |
 | Class list | Lecturer's Moodle export | 104 names read, no email kept | |
@@ -92,7 +93,7 @@ Measured with `pytest --cov=app`: **92 % of all lines**.
 | FR-POL-01–05 | `test_full_class_flow`, `test_a_new_poll_closes_the_previous_one`, `test_poll_closes_by_itself_after_two_minutes`, `test_one_vote_per_phone`, `test_only_checked_in_phones_can_vote` |
 | FR-REP-01–05 | `test_reads_zoom_vtt_with_speakers`, `test_finds_the_planted_stutters`, `test_report_with_ai`, `test_transcript_text_is_not_stored`, `test_report_without_ai_key_still_has_measurements` |
 | FR-HW-01–08 | `test_messy_links_are_cleaned`, `test_zip_is_read_in_memory_with_limits`, `test_large_repos_fall_back_to_text_files_only`, `test_analyzer_measures_and_checks_ex1_items`, `test_review_compares_with_the_class_and_flags_a_copy`, `test_renamed_copy_is_detected`, `test_student_sees_an_anonymous_comparison`, `test_same_repo_within_an_hour_reuses_the_review`, `test_five_new_reviews_per_hour_per_person` |
-| NFR-03 Concurrency | `test_a_code_works_only_once` + 10-request manual test |
+| NFR-03 Concurrency | `test_a_code_works_only_once` + `scripts/load_test_checkin.py` (100 phones) |
 | NFR-04 Privacy | `test_emails_are_never_returned`, `test_the_photo_is_never_written_to_disk`, `test_transcript_text_is_not_stored`, `test_the_ai_never_sees_who_is_similar` |
 | NFR-06 Reliability | `test_ai_failure_keeps_the_report`, `test_review_without_ai_key_still_works`, `test_missing_ai_library_shows_a_message` |
 

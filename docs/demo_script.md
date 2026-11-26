@@ -24,13 +24,13 @@ notice before each step.
 |---|---|---|
 | **0:00–0:30** Problem | Title slide / README | "Attendance on paper wastes time and is easy to fake. Most apps use a QR code that changes every few seconds, but a photo of it still works for a while. Ours is **OnceIn: scan once, you're in**." |
 | **0:30–1:15** One-time QR | Start a lecture in **One-time QR** mode. **The cheater photographs the QR first.** Then the **lecturer scans it** and picks *Lecturer (demo)*. The code changes on screen: "✔ Code used. Next student!" | "Every code works for exactly one scan." |
-| **1:15–1:45** Cheating test | The cheater's friend scans the photo → *"This code was already used."* Then scans the new code → works. | "A photo sent home is useless. And if two phones scan at the same moment, the database lets exactly one in: we tested 10 at once." |
+| **1:15–1:45** Cheating test | The cheater's friend scans the photo → *"This code was already used."* Then scans the new code → works. | "A photo of a used code is useless. And if two phones scan at the same moment, the database lets exactly one in: we tested 100 at once." |
 | **1:45–2:30** Whole class | **Switch to rotating QR (everyone at once)**. The class scans from their seats; the counter climbs. | "For a big hall, one click trades a bit of security for speed. The lecturer chooses." |
 | **2:30–3:00** Photo check | Take a photo of the class → boxes on every person → "✔ numbers match" (or a warning). | "A local AI counts people; the photo is not saved. We measured 21 of your photos: the default setting misses two thirds of the class, so we analyse at full size." |
 | **3:00–3:40** Class pulse | A quick poll "Did you understand this part?"; bars grow live; a few "😕 I'm lost" and an anonymous question appear. | "Anonymous, so shy students take part. The poll closes itself after 2 minutes: you asked us not to waste class time on phones." |
 | **3:40–4:10** Lecture report | Open the prepared report: pace, filler words, the "בעצם בעצם" repetitions, talking share, 3 tips. | "A short report that helps the lecturer improve: what you asked for, unlike Zoom's summary." |
 | **4:10–4:40** Homework review | The prepared review: Ex1 checklist, "README longer than 58% of the class", copy check. | "We measured all 54 Ex1 submissions. A copy with every variable renamed scores 80%; honest pairs at most 16%. No copies in this class." |
-| **4:40–5:00** Close | **Close check-in → Download Excel** (Present/Absent for all 104). | "167 automated tests, 92% coverage; everything measured on your real data. Thank you!" |
+| **4:40–5:00** Close | **Close check-in → Download Excel** (Present/Absent for all 104). | "168 automated tests, 92% coverage; everything measured on your real data. Thank you!" |
 
 ## If something goes wrong
 
@@ -46,7 +46,8 @@ notice before each step.
 
 | Question | Answer |
 |---|---|
-| Why not a rotating QR like everyone? | It can be photographed and sent while valid. Ours dies after one scan; rotating is still available for big halls. |
+| Why not a rotating QR like everyone? | Anyone can use a photo of it, unnoticed, for up to a minute. Ours works for one person, for seconds. Rotating is still available for big halls. |
+| **So can't a student photograph a fresh code and send it before anyone scans?** | **Yes, and we say so.** The friend must scan within seconds (before the next student, max 20 s), only one person gets in, and it's visible: the next student sees "already used". The photo check then shows one check-in too many. No QR can stop a student from handing over their own phone either; that's why the photo check exists. |
 | A student with two phones? | QR can't stop that; the photo check shows more check-ins than people, and the lecturer decides. |
 | Why not face recognition? | Needs consent and a face database; you asked for simplicity. We store no faces. |
 | Why only names, not emails? | The assignment says no personal information: we keep the minimum. |

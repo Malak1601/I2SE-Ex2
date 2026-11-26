@@ -117,13 +117,13 @@ Priority: **M** = must, **S** = should.
 | ID | Requirement | How it is met / measured |
 |---|---|---|
 | NFR-01 Usability | Check-in takes at most 3 actions (scan, choose name, tap) and works on any phone browser. | Plain HTML, name search box, large buttons |
-| NFR-02 Speed | Pages answer in under 1 s; a photo is counted in about 1.5 s (first one about 5 s). | Measured: 1.6 s per photo after warm-up |
-| NFR-03 Concurrency | Simultaneous scans of one one-time code: exactly one succeeds. | Measured: 10 simultaneous scans → 1 accepted, 9 refused |
+| NFR-02 Speed | Pages answer in under 1 s in normal use (under 2.5 s with 100 phones at the same instant); a photo is counted in about 1.5 s (first one about 5 s). | Measured: 1.6 s per photo after warm-up |
+| NFR-03 Concurrency | Simultaneous scans of one one-time code: exactly one succeeds. | Load test: 100 simultaneous scans → 1 accepted, 99 refused; 100 simultaneous check-ins → all recorded in 4.3 s |
 | NFR-04 Privacy | Only names are stored; comments and "I'm lost" are anonymous; photos and transcripts are not stored; real course data is never committed. | `private/` is git-ignored; scan before each commit |
 | NFR-05 Security | Lecturer pages need the PIN; QR tokens cannot be guessed (HMAC / 96-bit random); student repositories are never executed; cookies are SameSite=Lax and HttpOnly. | Code review and tests |
 | NFR-06 Reliability | Every feature works without the AI; AI answers are validated and trimmed. | Tests with a failing and a missing AI |
 | NFR-07 Maintainability | Layers (routes → services → repositories → database); AI and detector behind interfaces. | Class diagrams in [design.md](design.md) |
-| NFR-08 Testability | Automated tests run offline in seconds. | 167 tests, 92 % line coverage, about 20 s |
+| NFR-08 Testability | Automated tests run offline in seconds. | 168 tests, 92 % line coverage, about 20 s |
 | NFR-09 Portability | Runs on any OS with Python 3.10+. | Tested on Linux (WSL) |
 | NFR-10 Language | Hebrew names and text display correctly (right-to-left) and export correctly to Excel. | `dir="auto"`, `<bdi>`, UTF-8 BOM in CSV |
 
@@ -147,9 +147,10 @@ The lecturer asked in class for the "happy case" and the "edge cases" of registr
 
 | # | Situation | Expected behaviour | Test |
 |---|---|---|---|
-| E1 | A student sends a photo of the one-time QR to a friend at home | The code was already used: "This code was already used. Scan the new code on the screen." | `test_door_code_works_for_one_phone_only` |
+| E1 | A student sends a photo of a one-time QR that someone already scanned | "This code was already used. Scan the new code on the screen." | `test_door_code_works_for_one_phone_only` |
+| E1b | A student photographs a code **before anyone scans it** and the friend at home scans it within seconds | The friend gets in once (a known limit: no QR scheme prevents this). The student in class who was next sees "already used", so the attempt is visible; the photo check shows more check-ins than people | `test_friend_who_scans_first_gets_in_but_the_next_student_notices` |
 | E2 | Nobody scans the code for a while, and someone photographs it | The code is replaced after 20 s; the photo stops working | `test_unscanned_code_is_replaced_when_too_old` |
-| E3 | Two phones scan the same one-time code at the same moment | Exactly one succeeds (one atomic database update) | `test_a_code_works_only_once` + manual: 10 simultaneous scans |
+| E3 | Two phones scan the same one-time code at the same moment | Exactly one succeeds (one atomic database update) | `test_a_code_works_only_once` + load test: 100 simultaneous scans |
 | E4 | A student scans the rotating QR just before it changes | The previous code is still accepted | `test_token_from_previous_window_is_still_valid` |
 | E5 | A student scans, then takes 2 minutes to find their name | The 5-minute pass still allows the submission | `test_door_code_works_for_one_phone_only` |
 | E6 | A student refreshes the page after scanning | The pass is kept; no new code is used up | `test_door_code_works_for_one_phone_only` |

@@ -14,7 +14,9 @@ A KISS web app for in-person lectures that covers all five requested features:
 
 ## Results, measured on the lecturer's real data
 
-- **Check-in:** 10 phones scanning the same one-time code at once → exactly 1 accepted.
+- **Check-in (load test, `scripts/load_test_checkin.py`):** 100 phones checking in at the same
+  moment → 100/100 recorded, the counter showed exactly 100, all done in 4.3 s (slowest 2.5 s).
+  100 phones scanning the same one-time code at once → exactly 1 accepted, 99 refused.
 - **Photo check (21 class photos):** YOLO at its default size found about a third of the students;
   at full size (1920 px) the boxes were on real people, at about 1.5 s per photo.
 - **Class list:** the 104-student Moodle export was read as is; no email was stored.
@@ -24,12 +26,13 @@ A KISS web app for in-person lectures that covers all five requested features:
   still scored 80 %: the class shows no copying.
 - **AI (live, `gpt-5.4-mini`):** a Hebrew lecture report with tips based on our measurements in
   4.9 s; a homework review naming real files with concrete fixes in 8.7 s.
-- **Quality:** 167 automated tests, 92 % line coverage, all offline.
+- **Quality:** 168 automated tests, 92 % line coverage, all offline.
 
 ## What worked well
 
-- **Our main idea, the one-time QR,** closes the "photo sent home" gap that rotating codes leave,
-  with a database rule that stays correct even when phones race.
+- **Our main idea, the one-time QR,** shrinks the "photo sent home" window that rotating codes
+  leave (up to a minute, unnoticed) to a few seconds, and makes the attempt visible, with a
+  database rule that stays correct even when phones race.
 - **Measuring on real data changed our design:** the photo image size, the large-repository
   fallback, and the copy-detection threshold all came from measurements, not guesses.
 - **"Measure first, AI second":** every feature works without an AI key, the numbers are exact,
@@ -41,6 +44,9 @@ A KISS web app for in-person lectures that covers all five requested features:
 
 ## Limitations (honest)
 
+- The one-time QR does not make sharing impossible: a code photographed before anyone scans it
+  works for the first person who uses it, within seconds. It is visible (the next student sees
+  "already used") and the photo check catches the extra check-in.
 - A student with two phones can still check in a friend; the photo check reveals it, but only as a hint.
 - The photo slightly under-counts people hidden behind others (handled with a margin).
 - The lecturer login is a single PIN; there are no user accounts.
