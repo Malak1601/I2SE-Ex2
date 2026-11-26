@@ -9,6 +9,7 @@ from pathlib import Path
 
 import click
 from flask import Flask, current_app, g
+from flask.cli import with_appcontext
 
 SCHEMA_FILE = Path(__file__).with_name("schema.sql")
 
@@ -59,6 +60,7 @@ def init_app(app: Flask) -> None:
 
 
 @click.command("check-ai")
+@with_appcontext
 def check_ai_command() -> None:
     """Check that the OpenAI key and model work (one tiny, almost free request)."""
     from .services.llm import LLMUnavailable
@@ -73,6 +75,7 @@ def check_ai_command() -> None:
 
 
 @click.command("import-students")
+@with_appcontext
 @click.argument("path")
 def import_students_command(path: str) -> None:
     """Add students from a class list (.xlsx or .csv). Names already in the database are skipped."""
@@ -89,6 +92,7 @@ def import_students_command(path: str) -> None:
 
 
 @click.command("build-class-profile")
+@with_appcontext
 @click.argument("links_file")
 def build_class_profile_command(links_file: str) -> None:
     """Download and measure every GitHub repository linked in a file (e.g. the form export).
@@ -123,4 +127,8 @@ def build_class_profile_command(links_file: str) -> None:
             profile.save(ref, stats, sketch, error)
             ok += error is None
             click.echo(f"  {'ok ' if error is None else 'ERR'} {ref.url}" + (f"  ({error})" if error else ""))
-    click.echo(f"Done: {ok} measured, {len(refs) - ok} failed.")
+    # Saved reviews were compared with the old class profile: drop them so the next
+    # review of each repository uses the new comparison.
+    get_db().execute("DELETE FROM homework_reviews")
+    get_db().commit()
+    click.echo(f"Done: {ok} measured, {len(refs) - ok} failed. Saved reviews cleared.")

@@ -22,7 +22,9 @@ A KISS web app for in-person lectures that covers all five requested features:
   students committed data and videos). Most of the class met the Ex1 checklist (87–100 % per item).
   No pair shared more than 16 % of its code, while a real submission with all 601 names renamed
   still scored 80 %: the class shows no copying.
-- **Quality:** 163 automated tests, 92 % line coverage, all offline.
+- **AI (live, `gpt-5.4-mini`):** a Hebrew lecture report with tips based on our measurements in
+  4.9 s; a homework review naming real files with concrete fixes in 8.7 s.
+- **Quality:** 164 automated tests, 92 % line coverage, all offline.
 
 ## What worked well
 
@@ -32,8 +34,9 @@ A KISS web app for in-person lectures that covers all five requested features:
   fallback, and the copy-detection threshold all came from measurements, not guesses.
 - **"Measure first, AI second":** every feature works without an AI key, the numbers are exact,
   and AI calls are small and cheap.
-- **Small, layered code** made each rule easy to test; tests found four real bugs (two
-  time-boundary bugs, a Python naming trap, and a speaker-name rule).
+- **Small, layered code** made each rule easy to test; testing found six real bugs (two
+  time-boundary bugs, a Python naming trap, a speaker-name rule, a stale cached review, and
+  command-line tools that only worked through the `flask` command).
 
 ## Limitations (honest)
 

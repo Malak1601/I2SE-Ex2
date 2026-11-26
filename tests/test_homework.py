@@ -276,3 +276,18 @@ def test_lecturer_sees_who_is_similar_and_the_pairs(lecturer, fake_github):
 def test_bad_link_shows_a_message(client, fake_github):
     page = client.post("/homework", data={"link": "my homework is great"})
     assert "Paste a GitHub repository link" in page.text
+
+
+def test_rebuilding_the_class_profile_clears_saved_reviews(app, tmp_path, monkeypatch):
+    """A review saved before the class profile existed must not be reused afterwards."""
+    from app.services import homework_service as hw
+    monkeypatch.setattr(hw.RepoFetcher, "fetch", lambda self, ref: GOOD_REPO)
+    with app.app_context():
+        HomeworkReviewService(get_db(), NoLLM(), FakeFetcher({"good/repo": GOOD_REPO})).review(
+            "https://github.com/good/repo", requester="phone-1")
+    links = tmp_path / "links.txt"
+    links.write_text("https://github.com/good/repo\n", encoding="utf-8")
+    result = app.test_cli_runner().invoke(args=["build-class-profile", str(links)])
+    assert "Saved reviews cleared" in result.output
+    with app.app_context():
+        assert get_db().execute("SELECT COUNT(*) FROM homework_reviews").fetchone()[0] == 0

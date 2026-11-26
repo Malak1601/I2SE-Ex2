@@ -32,7 +32,7 @@ Each test app also sets `OPENAI_API_KEY = None`, so tests can never use a real k
 
 ## 4. Tests per class
 
-Total: **163 tests**, all passing, in about 20 seconds.
+Total: **164 tests**, all passing, in about 20 seconds.
 
 | Class / unit (component) | Test file | Tests | What is checked |
 |---|---|---|---|
@@ -44,7 +44,7 @@ Total: **163 tests**, all passing, in about 20 seconds.
 | `HeadcountService`, `compare()` | `test_headcount_service.py` | 20 | Counting with a fake detector; phone rotation; non-photos and huge images refused; the three verdicts and the margin; the photo is **never written to disk**; missing AI library; lecturer only |
 | `PollService`, `FeedbackService` | `test_live_class.py` | 29 | One vote per phone; checked-in phones only; auto-close at 2 min; a new poll closes the old one; invalid polls; comments anonymous, rate-limited, accepted after class; "I'm lost" counts once per phone and fades at 5 min; full flow through the pages; results hidden until close; HTML shown as text |
 | `TranscriptParser`, `LectureAnalyzer`, `LectureReportService` | `test_lecture_report.py` | 25 | VTT with speakers, SRT, TXT, old Hebrew encoding, bad files; pace and fast segments; the 3 planted stutters; Hebrew fillers not matched inside longer words; long silences; lecturer vs. students; AI answer trimmed; works without AI and when AI fails; transcript not stored |
-| `parse_repo_link`, `RepoFetcher`, `fingerprint`, `RepoAnalyzer`, `ClassProfile`, `HomeworkReviewService` | `test_homework.py` | 32 | Real messy link patterns; non-repository links; zip limits (binaries, skipped folders, huge files); text-only fallback; **renamed copy detected**, different code not, comments ignored; Ex1 checklist; comparison excludes the repo itself; AI never sees who is similar; 1-hour reuse; 5 per hour; students never see other students' links |
+| `parse_repo_link`, `RepoFetcher`, `fingerprint`, `RepoAnalyzer`, `ClassProfile`, `HomeworkReviewService` | `test_homework.py` | 33 | Real messy link patterns; non-repository links; zip limits (binaries, skipped folders, huge files); text-only fallback; **renamed copy detected**, different code not, comments ignored; Ex1 checklist; comparison excludes the repo itself; AI never sees who is similar; 1-hour reuse; 5 per hour; students never see other students' links; rebuilding the class profile clears saved reviews |
 | Routes (lecturer + student) | `test_routes.py` | 15 | Login required; wrong PIN; no redirect to other sites; QR is an SVG; full check-in flow and export; invalid/expired token; submit without scan; friend from the same phone; closed lecture; 404s; one-time QR mode; mode switch |
 
 ## 5. Coverage
@@ -102,6 +102,8 @@ Measured with `pytest --cov=app`: **92 % of all lines**.
 | An "I'm lost" press exactly 5 minutes old still counted | `test_lost_counts_phones_and_fades_after_5_minutes` | Strict comparison |
 | Helper functions named like their modules were replaced by the module on import | `test_upload_and_view_report` | Renamed the helpers |
 | Speaker names with digits ("Student 1") were rejected | Sample transcript analysis | Reject only links and emails |
+| A review saved before the class profile existed was reused for an hour without a comparison | Live AI test | Rebuilding the profile clears saved reviews |
+| Command-line tools failed when not started through the `flask` command | `test_rebuilding_the_class_profile_clears_saved_reviews` | `@with_appcontext` on each command |
 
 ## 9. How to run
 
