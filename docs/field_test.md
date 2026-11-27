@@ -25,7 +25,7 @@ Mark ✅ / ❌ and write the time with a stopwatch where asked.
 | T4 | **iPhone** camera opens the link | Built-in camera | iPhone (tester) | ✅ | check-in and the name list appeared quickly |
 | T5 | **Android** camera opens the link | Built-in camera or Google Lens | Android (lecturer's phone) | ✅ | |
 | T6 | **Mobile data** works (Wi-Fi off) | Any test above | Android (lecturer's phone) | ✅ (2nd try; 1st try found the bug below) | the "4G" icon is visible in [the T9 screenshot](#screenshots) |
-| T7 | The QR **changes on screen** after each scan | Watch the screen while a tester scans | — | ✅ (felt slow, see below) | new code ready on the server 0.1–0.7 s after the scan |
+| T7 | The QR **changes on screen** after each scan | Watch the screen while a tester scans | — | ✅ | new code ready on the server 0.1–0.7 s after the scan; after the fixes below, the green "Code used" flash appears only after a real scan ([screenshot](#screenshots)) |
 | T8 | **Photo of a used code** is refused | A tester scans a photo of a code that was already used | | | message shown: |
 | T9 | **One phone, two students** is refused | The same phone tries a second name | Android (lecturer's phone) | ✅ | "This phone was already used to check in …" ([screenshot](#screenshots)) |
 | T10 | **Hebrew names** look right and the search finds them | Type part of a name | iPhone, Android | ✅ | names appear quickly |
@@ -41,6 +41,12 @@ through the online tunnel, 27/11/2026 02:01). The phone had checked in its owner
 shows who it was already used for, and nothing is recorded.
 
 <img src="field_test/T9_one_phone_two_students.jpg" alt="Phone screen: Not checked in. This phone was already used to check in (the owner's name)" width="300">
+
+**T7: the lecturer's screen right after a real scan** (27/11/2026 02:31, after the fixes below; the
+database shows a real scan at 02:30:57). The card turns green, says "✔ Code used. Next student!"
+and already shows the next code. The QR in the picture expired long ago (codes are valid ≤ 60 s).
+
+<img src="field_test/T7_lecturer_screen_code_used.png" alt="Lecturer screen: One-time QR, Scan to check in, Code used. Next student! and a new QR code" width="420">
 
 ## Problems found and what we changed
 
