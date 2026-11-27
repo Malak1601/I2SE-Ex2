@@ -4,7 +4,7 @@
 |---|---|
 | **Project** | OnceIn: a web-based teaching tool ("scan once, you're in") |
 | **Course** | Introduction to Software Engineering (OOP/OOD), Ariel University: Ex2 |
-| **Author** | *[your full name]* (with an AI pair programmer, as the assignment's "vibe coding" allows) |
+| **Authors** | <bdi>מלאק חטיב</bdi>, <bdi>דוחא גבאלי</bdi> (with an AI pair programmer, as the assignment's "vibe coding" allows) |
 | **Client** | The course lecturer, as the user and the grader |
 | **Period** | 23/11/2026 to the Ex2 submission date |
 

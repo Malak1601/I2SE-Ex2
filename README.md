@@ -6,6 +6,8 @@ A simple web-based teaching tool built around a **one-time QR check-in**.
 
 Introduction to Software Engineering (OOP/OOD), Ariel University, **Ex2: Vibe Coding & Deep Designing**.
 
+**Authors:** <bdi>מלאק חטיב</bdi>, <bdi>דוחא גבאלי</bdi>
+
 ## Documents (Ex2 deliverables)
 
 | To-Do | Document |
