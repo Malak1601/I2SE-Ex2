@@ -22,3 +22,6 @@ models/
 
 # Secrets (OpenAI key): never commit
 .env
+
+# Original phone screenshots (cleaned copies live in docs/field_test/)
+WhatsApp Image *

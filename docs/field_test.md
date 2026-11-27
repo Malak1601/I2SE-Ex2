@@ -24,15 +24,23 @@ Mark ✅ / ❌ and write the time with a stopwatch where asked.
 | T3 | Scan from the **back row** (~15 m) | Rotating QR on the projector | | | |
 | T4 | **iPhone** camera opens the link | Built-in camera | iPhone (tester) | ✅ | check-in and the name list appeared quickly |
 | T5 | **Android** camera opens the link | Built-in camera or Google Lens | Android (lecturer's phone) | ✅ | |
-| T6 | **Mobile data** works (Wi-Fi off) | Any test above | Lecturer's own phone | ✅ (2nd try; 1st try found the bug below) | |
+| T6 | **Mobile data** works (Wi-Fi off) | Any test above | Android (lecturer's phone) | ✅ (2nd try; 1st try found the bug below) | the "4G" icon is visible in [the T9 screenshot](#screenshots) |
 | T7 | The QR **changes on screen** after each scan | Watch the screen while a tester scans | — | ✅ (felt slow, see below) | new code ready on the server 0.1–0.7 s after the scan |
 | T8 | **Photo of a used code** is refused | A tester scans a photo of a code that was already used | | | message shown: |
-| T9 | **One phone, two students** is refused | The same phone tries a second name | Android (lecturer's phone) | ✅ | the same phone scanning again was told it is already registered |
+| T9 | **One phone, two students** is refused | The same phone tries a second name | Android (lecturer's phone) | ✅ | "This phone was already used to check in …" ([screenshot](#screenshots)) |
 | T10 | **Hebrew names** look right and the search finds them | Type part of a name | iPhone, Android | ✅ | names appear quickly |
 | T11 | **Class page**: vote in a poll, send a comment, press "I'm lost" | After check-in | | | seconds until the lecturer sees it: |
 | T12 | **Photo check** on a live photo of the testers | Lecturer taps "Count people" | — | | people counted vs. real: |
 | T13 | **Excel download** opens with the right names marked Present | Close check-in → Download Excel | — | | |
 | T14 | **Time for all testers** to check in (rotating QR, all at once) | Stopwatch from "scan now" to the last check-in | — | | total seconds: |
+
+## Screenshots
+
+**T9: one phone cannot check in a second student** (Android, mobile data: note "4G" at the top,
+through the online tunnel, 27/11/2026 02:01). The phone had checked in its owner; trying again
+shows who it was already used for, and nothing is recorded.
+
+<img src="field_test/T9_one_phone_two_students.jpg" alt="Phone screen: Not checked in. This phone was already used to check in (the owner's name)" width="300">
 
 ## Problems found and what we changed
 
