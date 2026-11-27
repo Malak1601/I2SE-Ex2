@@ -126,6 +126,7 @@
   const qrUrl = "{{ url_for('lecturer.qr', session_id=class_session.id) }}";
   const doorMode = {{ 'true' if class_session.is_door_mode else 'false' }};
   let lastCheckinUrl = null;
+  let lastScans = null;   // codes actually used so far: "Code used" only when this goes up
 
   function flashNext() {
     // Visual cue: the previous code was used, a new one is ready.
@@ -161,12 +162,17 @@
       // Only reload the QR picture when the code actually changed.
       const qr = document.getElementById("qr");
       if (qr && data.checkin_url && data.checkin_url !== lastCheckinUrl) {
-        if (doorMode && lastCheckinUrl !== null) flashNext();
         lastCheckinUrl = data.checkin_url;
         qr.src = data.qr_svg
           ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(data.qr_svg)
           : qrUrl + "?v=" + Date.now();
         document.getElementById("checkin-link").href = data.checkin_url;
+      }
+      // "✔ Code used. Next student!" only after a real scan. A code nobody scanned is also
+      // replaced every 20 s, but silently.
+      if (doorMode && data.scans !== null) {
+        if (lastScans !== null && data.scans > lastScans) flashNext();
+        lastScans = data.scans;
       }
       renderPulse(data);
     } catch (e) {

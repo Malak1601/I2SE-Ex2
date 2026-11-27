@@ -34,7 +34,7 @@ Each test app also sets `OPENAI_API_KEY = None`, so tests can never use a real k
 
 ## 4. Tests per class
 
-Total: **174 tests**, all passing, in about 20 seconds.
+Total: **176 tests**, all passing, in about 20 seconds.
 
 | Class / unit (component) | Test file | Tests | What is checked |
 |---|---|---|---|
@@ -47,7 +47,7 @@ Total: **174 tests**, all passing, in about 20 seconds.
 | `PollService`, `FeedbackService` | `test_live_class.py` | 29 | One vote per phone; checked-in phones only; auto-close at 2 min; a new poll closes the old one; invalid polls; comments anonymous, rate-limited, accepted after class; "I'm lost" counts once per phone and fades at 5 min; full flow through the pages; results hidden until close; HTML shown as text |
 | `TranscriptParser`, `LectureAnalyzer`, `LectureReportService` | `test_lecture_report.py` | 25 | VTT with speakers, SRT, TXT, old Hebrew encoding, bad files; pace and fast segments; the 3 planted stutters; Hebrew fillers not matched inside longer words; long silences; lecturer vs. students; AI answer trimmed; works without AI and when AI fails; transcript not stored |
 | `parse_repo_link`, `RepoFetcher`, `fingerprint`, `RepoAnalyzer`, `ClassProfile`, `HomeworkReviewService` | `test_homework.py` | 33 | Real messy link patterns; non-repository links; zip limits (binaries, skipped folders, huge files); text-only fallback; **renamed copy detected**, different code not, comments ignored; Ex1 checklist; comparison excludes the repo itself; AI never sees who is similar; 1-hour reuse; 5 per hour; students never see other students' links; rebuilding the class profile clears saved reviews |
-| Routes (lecturer + student) | `test_routes.py` | 21 | Login required; wrong PIN; no redirect to other sites; QR is an SVG; full check-in flow and export; invalid/expired token; submit without scan; friend from the same phone; closed lecture; 404s; one-time QR mode; mode switch; behind a tunnel the QR uses https; secure phone cookie on https; unsafe settings refused online; the honest limit of the one-time QR (a friend who scans first gets in once, the next student notices); a slow phone gets in and refusals say "used" or "no longer valid" |
+| Routes (lecturer + student) | `test_routes.py` | 23 | Login required; wrong PIN; no redirect to other sites; QR is an SVG; full check-in flow and export; invalid/expired token; submit without scan; friend from the same phone; closed lecture; 404s; one-time QR mode; mode switch; behind a tunnel the QR uses https; secure phone cookie on https; unsafe settings refused online; the honest limit of the one-time QR (a friend who scans first gets in once, the next student notices); a slow phone gets in and refusals say "used" or "no longer valid" |
 
 ## 5. Coverage
 
@@ -105,6 +105,7 @@ Measured with `pytest --cov=app`: **92 % of all lines**.
 |---|---|---|
 | A one-time code exactly 20 s old was "expired" on screen but still accepted when scanned | Unit test at the boundary | Same rule in both places |
 | **Field test, real phone:** a scan failed with "already used": the code had been replaced on screen during the seconds the phone needed, and the message was wrong | The lecturer's own phone, on mobile data | Screen time (20 s) separated from acceptance time (60 s); refusals now say "used" or "no longer valid" |
+| **Field test:** the screen said "Code used. Next student!" every 20 s with nobody scanning | The lecturer watching the screen | The message now depends on a count of codes actually used, not on any code change |
 | An "I'm lost" press exactly 5 minutes old still counted | `test_lost_counts_phones_and_fades_after_5_minutes` | Strict comparison |
 | Helper functions named like their modules were replaced by the module on import | `test_upload_and_view_report` | Renamed the helpers |
 | Speaker names with digits ("Student 1") were rejected | Sample transcript analysis | Reject only links and emails |

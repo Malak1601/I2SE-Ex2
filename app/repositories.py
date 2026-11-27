@@ -137,6 +137,13 @@ class TicketRepository:
         )
         self._conn.commit()
 
+    def used_count(self, session_id: int) -> int:
+        """How many codes of this lecture were actually used by a phone."""
+        return self._conn.execute(
+            "SELECT COUNT(*) FROM qr_tickets WHERE session_id = ? AND used_at IS NOT NULL",
+            (session_id,),
+        ).fetchone()[0]
+
     def retire(self, session_id: int, token: str, retired_at: float) -> None:
         """Take a ticket off the screen because nobody scanned it in time. It is NOT used:
         a phone that read it just before can still use it (within the acceptance time)."""

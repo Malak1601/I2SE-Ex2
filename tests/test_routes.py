@@ -243,3 +243,36 @@ def test_status_sends_the_new_qr_picture_only_when_the_code_changed(app, lecture
     app.test_client().get(url.split("localhost", 1)[1])              # a student scans
     after = lecturer.get(f"/lecturer/sessions/{sid}/status", query_string={"known": url}).get_json()
     assert after["checkin_url"] != url and after["qr_svg"].startswith("<svg")
+
+
+def test_code_used_message_only_after_a_real_scan(app, lecturer, monkeypatch):
+    """Field test: the screen said "Code used. Next student!" every 20 s with nobody scanning.
+    The screen now flashes only when `scans` goes up; an idle code changes silently."""
+    from app.db import get_db
+    from app.repositories import TicketRepository
+    from app.routes import lecturer as lecturer_routes, student as student_routes
+    from app.services.ticket_service import OneTimeTicketService
+
+    now = [1_000_000.0]
+    def tickets():
+        return OneTimeTicketService(TicketRepository(get_db()), 20, 60, clock=lambda: now[0])
+    monkeypatch.setattr(lecturer_routes, "ticket_service", tickets)
+    monkeypatch.setattr(student_routes, "ticket_service", tickets)
+
+    sid = start_lecture(lecturer, mode="door")
+    def status():
+        return lecturer.get(f"/lecturer/sessions/{sid}/status").get_json()
+
+    first = status()
+    assert first["scans"] == 0
+    now[0] += 21                                          # nobody scans for 20 s
+    idle = status()
+    assert idle["checkin_url"] != first["checkin_url"]    # the code changed...
+    assert idle["scans"] == 0                             # ...but nobody used one: no message
+    app.test_client().get(idle["checkin_url"].split("localhost", 1)[1])   # a real scan
+    assert status()["scans"] == 1                         # now the screen says "Code used"
+
+
+def test_rotating_mode_has_no_scan_count(lecturer):
+    sid = start_lecture(lecturer, mode="projector")
+    assert lecturer.get(f"/lecturer/sessions/{sid}/status").get_json()["scans"] is None

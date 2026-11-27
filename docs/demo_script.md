@@ -30,7 +30,7 @@ notice before each step.
 | **3:00–3:40** Class pulse | A quick poll "Did you understand this part?"; bars grow live; a few "😕 I'm lost" and an anonymous question appear. | "Anonymous, so shy students take part. The poll closes itself after 2 minutes: you asked us not to waste class time on phones." |
 | **3:40–4:10** Lecture report | Open the prepared report: pace, filler words, the "בעצם בעצם" repetitions, talking share, 3 tips. | "A short report that helps the lecturer improve: what you asked for, unlike Zoom's summary." |
 | **4:10–4:40** Homework review | The prepared review: Ex1 checklist, "README longer than 58% of the class", copy check. | "We measured all 54 Ex1 submissions. A copy with every variable renamed scores 80%; honest pairs at most 16%. No copies in this class." |
-| **4:40–5:00** Close | **Close check-in → Download Excel** (Present/Absent for all 104). | "174 automated tests, 92% coverage; everything measured on your real data. Thank you!" |
+| **4:40–5:00** Close | **Close check-in → Download Excel** (Present/Absent for all 104). | "176 automated tests, 92% coverage; everything measured on your real data. Thank you!" |
 
 ## If something goes wrong
 

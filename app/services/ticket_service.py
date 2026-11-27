@@ -54,6 +54,12 @@ class OneTimeTicketService:
         self._tickets.add(session_id, secrets.token_urlsafe(12), now)
         return self._tickets.shown_ticket(session_id)["token"]
 
+    def scans(self, session_id: int) -> int:
+        """How many codes phones actually used. The screen compares this number between
+        checks, so it says "Code used" only after a real scan, not when an idle code is
+        simply replaced (field test: the message appeared every 20 s with nobody scanning)."""
+        return self._tickets.used_count(session_id)
+
     def redeem(self, session_id: int, token: str) -> str:
         """Use up the ticket: "ok" only for the first scan within `accept_seconds`;
         otherwise "used", "expired" or "unknown" (so the phone can show the right message)."""

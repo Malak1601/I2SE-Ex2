@@ -150,6 +150,7 @@ def status(session_id: int):
     new_qr = _qr_svg(checkin_url) if checkin_url and request.args.get("known") != checkin_url else None
     return jsonify(
         qr_svg=new_qr,
+        scans=ticket_service().scans(session_id) if class_session.is_door_mode else None,
         open=class_session.is_open,
         mode=class_session.mode,
         present=len(checkins),
