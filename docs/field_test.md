@@ -22,13 +22,13 @@ Mark ✅ / ❌ and write the time with a stopwatch where asked.
 | T1 | Scan from the **front row** | One-time QR, normal camera app | | | seconds from scan to "checked in": |
 | T2 | Scan from the **middle** of the room (~8 m) | One-time QR | | | |
 | T3 | Scan from the **back row** (~15 m) | Rotating QR on the projector | | | |
-| T4 | **iPhone** camera opens the link | Built-in camera | | | |
-| T5 | **Android** camera opens the link | Built-in camera or Google Lens | | | |
-| T6 | **Mobile data** works (Wi-Fi off) | Any test above | | | |
-| T7 | The QR **changes on screen** after each scan | Watch the screen while a tester scans | — | | seconds until the new code: |
+| T4 | **iPhone** camera opens the link | Built-in camera | iPhone (tester) | ✅ | check-in and the name list appeared quickly |
+| T5 | **Android** camera opens the link | Built-in camera or Google Lens | Android (lecturer's phone) | ✅ | |
+| T6 | **Mobile data** works (Wi-Fi off) | Any test above | Lecturer's own phone | ✅ (2nd try; 1st try found the bug below) | |
+| T7 | The QR **changes on screen** after each scan | Watch the screen while a tester scans | — | ✅ (felt slow, see below) | new code ready on the server 0.1–0.7 s after the scan |
 | T8 | **Photo of a used code** is refused | A tester scans a photo of a code that was already used | | | message shown: |
-| T9 | **One phone, two students** is refused | The same phone tries a second name | | | |
-| T10 | **Hebrew names** look right and the search finds them | Type part of a name | | | |
+| T9 | **One phone, two students** is refused | The same phone tries a second name | Android (lecturer's phone) | ✅ | the same phone scanning again was told it is already registered |
+| T10 | **Hebrew names** look right and the search finds them | Type part of a name | iPhone, Android | ✅ | names appear quickly |
 | T11 | **Class page**: vote in a poll, send a comment, press "I'm lost" | After check-in | | | seconds until the lecturer sees it: |
 | T12 | **Photo check** on a live photo of the testers | Lecturer taps "Count people" | — | | people counted vs. real: |
 | T13 | **Excel download** opens with the right names marked Present | Close check-in → Download Excel | — | | |
@@ -38,7 +38,8 @@ Mark ✅ / ❌ and write the time with a stopwatch where asked.
 
 | Problem | Change |
 |---|---|
-| | |
+| **First real-phone scan (27/11/2026, mobile data, one-time QR): "This code was already used", although nobody else had scanned.** The database showed the code had been *replaced on the screen* (after 20 s unscanned) during the seconds the phone needed to open the link (camera → tap → browser → internet), and the message was wrong ("used" instead of "expired"). A second, quicker try worked. | The screen still changes an idle code every 20 s, but a code that a phone already read is **accepted for up to 60 s** after it appeared, if nobody used it. Refusals now say why: "already used" (someone was first) or "no longer valid" (too old). New tests: `test_slow_phone_can_still_use_a_code_that_just_left_the_screen`, `test_slow_phone_checks_in_and_messages_say_what_happened`. |
+| **The new code took a moment to appear on the screen after each scan.** The server had the new code within 0.1–0.7 s; the rest was the screen waiting up to 1 s for its next check and then two round trips through the internet tunnel (~0.2 s each: status, then the QR picture). | The one-time QR screen now checks every 0.5 s, and the status answer carries the new QR picture (one round trip). Expected: ~0.5 s from scan to new code. New test: `test_status_sends_the_new_qr_picture_only_when_the_code_changed`. |
 
 ## Conclusion of the field test
 

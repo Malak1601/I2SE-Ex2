@@ -9,8 +9,8 @@ the first person, within seconds, and the next student in class sees "already us
 Rules:
 - There is always at most one unused ticket per lecture (the one on the screen).
 - A ticket is redeemed by the first phone that opens it; every later attempt fails.
-- A ticket nobody scans is replaced after `max_age_seconds`, so a photo of a
-  code that sat unused on the screen also stops working quickly.
+- A ticket nobody scans is replaced on the screen after `show_seconds` (20 s) and is accepted
+  for at most `accept_seconds` (60 s) after it appeared (see the class docstring).
 
 Unlike the projector mode (QRTokenService), tickets must be stored in the
 database, because "has this code already been used?" is something we have to remember.
@@ -23,30 +23,41 @@ from ..repositories import TicketRepository
 
 
 class OneTimeTicketService:
-    def __init__(self, tickets: TicketRepository, max_age_seconds: int = 20,
+    """Two times (both found necessary in the field test with a real phone):
+
+    - `show_seconds` (20 s): an unscanned code is replaced ON THE SCREEN, so a photo of an
+      idle screen loses its value quickly.
+    - `accept_seconds` (60 s): a code is still ACCEPTED this long after it appeared, if nobody
+      used it. A real phone needs several seconds (camera, tap, browser, internet); with a
+      single 20 s limit, a scan made just before the code changed was refused.
+    """
+    OK, USED, EXPIRED, UNKNOWN = "ok", "used", "expired", "unknown"
+
+    def __init__(self, tickets: TicketRepository, show_seconds: int = 20, accept_seconds: int = 60,
                  clock: Callable[[], float] = time.time):
-        if max_age_seconds <= 0:
-            raise ValueError("max_age_seconds must be positive")
+        if show_seconds <= 0 or accept_seconds < show_seconds:
+            raise ValueError("need 0 < show_seconds <= accept_seconds")
         self._tickets = tickets
-        self.max_age_seconds = max_age_seconds
+        self.show_seconds = show_seconds
+        self.accept_seconds = accept_seconds
         self._clock = clock
 
     def current_token(self, session_id: int) -> str:
         """The code the screen should show right now (created if needed)."""
         now = self._clock()
-        row = self._tickets.unused_ticket(session_id)
-        if row is not None and now - row["created_at"] < self.max_age_seconds:
+        row = self._tickets.shown_ticket(session_id)
+        if row is not None and now - row["created_at"] < self.show_seconds:
             return row["token"]
-        if row is not None:  # nobody scanned it in time: replace it
+        if row is not None:  # nobody scanned it in time: take it off the screen
             self._tickets.retire(session_id, row["token"], now)
         # 12 random bytes -> 16 URL-safe characters, impossible to guess
         self._tickets.add(session_id, secrets.token_urlsafe(12), now)
-        return self._tickets.unused_ticket(session_id)["token"]
+        return self._tickets.shown_ticket(session_id)["token"]
 
-    def redeem(self, session_id: int, token: str) -> bool:
-        """Use up the ticket. True only for the first, in-time scan."""
+    def redeem(self, session_id: int, token: str) -> str:
+        """Use up the ticket: "ok" only for the first scan within `accept_seconds`;
+        otherwise "used", "expired" or "unknown" (so the phone can show the right message)."""
         if not token:
-            return False
+            return self.UNKNOWN
         now = self._clock()
-        return self._tickets.redeem(session_id, token, now,
-                                    not_before=now - self.max_age_seconds)
+        return self._tickets.redeem(session_id, token, now, not_before=now - self.accept_seconds)

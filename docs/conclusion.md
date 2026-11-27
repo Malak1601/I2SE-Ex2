@@ -27,7 +27,7 @@ A KISS web app for in-person lectures that covers all five requested features:
   still scored 80 %: the class shows no copying.
 - **AI (live, `gpt-5.4-mini`):** a Hebrew lecture report with tips based on our measurements in
   4.9 s; a homework review naming real files with concrete fixes in 8.7 s.
-- **Quality:** 168 automated tests, 92 % line coverage, all offline.
+- **Quality:** 174 automated tests, 92 % line coverage, all offline.
 
 ## What worked well
 
@@ -38,10 +38,11 @@ A KISS web app for in-person lectures that covers all five requested features:
   fallback, and the copy-detection threshold all came from measurements, not guesses.
 - **"Measure first, AI second":** every feature works without an AI key, the numbers are exact,
   and AI calls are small and cheap.
-- **Small, layered code** made each rule easy to test; testing found eight real bugs (two
+- **Small, layered code** made each rule easy to test; testing found nine real bugs, one of them only by a real phone (two
   time-boundary bugs, a Python naming trap, a speaker-name rule, a stale cached review,
   command-line tools that only worked through the `flask` command, a phone cookie not marked
-  secure behind the tunnel, and a missing requirement).
+  secure behind the tunnel, a missing requirement, and a one-time code that expired while a
+  real phone was still opening the page).
 
 ## Limitations (honest)
 

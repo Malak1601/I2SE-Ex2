@@ -58,18 +58,22 @@ def _has_valid_pass(session_id: int) -> bool:
     return bool(p) and p.get("sid") == session_id and time.time() - p.get("at", 0) <= max_age
 
 
-def _accept_token(class_session: ClassSession, token: str) -> bool:
+def _check_token(class_session: ClassSession, token: str) -> str:
+    """"ok", or why the code was refused: "used", "expired" or "unknown"."""
     if class_session.is_door_mode:
         return ticket_service().redeem(class_session.id, token)
-    return token_service().is_valid(class_session.id, token)
+    return "ok" if token_service().is_valid(class_session.id, token) else "expired"
 
 
-def _expired_page(class_session: ClassSession | None = None):
-    if class_session is not None and class_session.is_door_mode:
-        message = "This code was already used (each code works once). Scan the new code on the screen."
+def _expired_page(reason: str = "expired"):
+    if reason == "used":
+        title = "Code already used"
+        message = ("Someone already used this code (each code works once). "
+                   "Scan the new code on the screen.")
     else:
-        message = "Please scan the QR code on the screen again."
-    return _render("student/message.html", 403, title="QR code expired", message=message)
+        title = "QR code expired"
+        message = "This code is no longer valid. Scan the code on the screen now."
+    return _render("student/message.html", 403, title=title, message=message)
 
 
 @bp.get("/checkin/<int:session_id>")
@@ -86,8 +90,9 @@ def checkin(session_id: int):
     # A phone that already holds a pass (e.g. the student refreshed the page) does not
     # need a new code. This also keeps a refresh from using up the next one-time ticket.
     if not _has_valid_pass(session_id):
-        if not _accept_token(class_session, request.args.get("t", "")):
-            return _expired_page(class_session)
+        result = _check_token(class_session, request.args.get("t", ""))
+        if result != "ok":
+            return _expired_page(result)
         session["checkin_pass"] = {"sid": session_id, "at": time.time()}
 
     return _render("student/checkin.html", class_session=class_session,

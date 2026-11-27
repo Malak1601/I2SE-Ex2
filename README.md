@@ -56,9 +56,12 @@ exactly one scan.** The moment a student scans it, it is used up and the screen 
 one (it flashes "✔ Code used. Next student!").
 
 - A photo of a code that someone already scanned is useless.
+- An unscanned code is replaced on the screen every 20 seconds, but a phone that read it is
+  still accepted for up to 60 seconds after it appeared (a real phone needs a few seconds to
+  open the page; found in the field test).
 - To cheat, someone in the room must photograph a code **before anyone scans it**, send it, and
-  the friend must scan it **within seconds**: before the next student scans (or 20 seconds at
-  most, when an unscanned code is replaced). Even then the cheat is **visible**: the student in
+  the friend must scan it **before the next student does** (in a class, seconds; at most
+  60 seconds after the code appeared). Even then the cheat is **visible**: the student in
   class who was about to scan sees "This code was already used", and the photo check shows
   more check-ins than people.
 - If two phones scan the same code at the same instant, the database lets exactly one
@@ -103,7 +106,7 @@ per photo. How we chose the model and settings: [docs/tools_report.md](docs/tool
 
 | | One-time QR | Rotating QR |
 |---|---|---|
-| A photo of the code sent to a friend | Works only if used within seconds, before the next student scans (max 20 s), and the student in class notices | Works for anyone until the code rotates (up to 60 s), unnoticed |
+| A photo of the code sent to a friend | Works for **one** person, only before the next student scans (max 60 s), and the student in class notices | Works for anyone until the code rotates (up to 60 s), unnoticed |
 | Speed (~50 students attend, of 104 enrolled) | ~5 min (one at a time) | ~1 min (everyone at once) |
 | Best for | Students arriving one by one (screen at the door) | A full hall checking in together |
 
@@ -132,7 +135,7 @@ The lecturer sees the votes live; **students see the results only after the poll
 early votes don't sway the others. A poll **closes by itself after 2 minutes**: the lecturer
 asked us not to waste class time on phones.
 
-Updates use simple polling (the page asks the server every 1–3 seconds) rather than
+Updates use simple polling (the page asks the server every 0.5–3 seconds) rather than
 WebSockets: easier to build, test and explain, and fast enough for a classroom.
 
 ## Lecture report (feature 4)
@@ -247,7 +250,8 @@ Phones must be able to reach the server. Either:
 | `SECRET_KEY` | dev value | Signs cookies and QR tokens, **change it when deployed** |
 | `PUBLIC_BASE_URL` | (address in the browser) | Address put inside the QR code |
 | `QR_ROTATION_SECONDS` | `30` | Rotating QR: how often the QR code changes |
-| `DOOR_TICKET_SECONDS` | `20` | One-time QR: an unscanned code is replaced after this time |
+| `DOOR_TICKET_SECONDS` | `20` | One-time QR: an unscanned code is replaced on the screen after this time |
+| `DOOR_TICKET_ACCEPT_SECONDS` | `60` | One-time QR: a code a phone already read is still accepted this long after it appeared (if nobody used it) |
 | `CHECKIN_PASS_SECONDS` | `300` | Time a student has to submit after scanning |
 | `DATABASE` | `instance/classroom.sqlite3` | SQLite file |
 | `STUDENTS_FILE` | `private/class_list.xlsx` if present, else `data/students.csv` | Class list (.xlsx or .csv) loaded into an empty database |

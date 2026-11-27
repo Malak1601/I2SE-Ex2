@@ -44,8 +44,11 @@ class Config:
     # How often the QR code on the projector changes (seconds).
     QR_ROTATION_SECONDS = int(os.environ.get("QR_ROTATION_SECONDS", "30"))
 
-    # One-time QR mode: an unscanned code is replaced after this many seconds.
+    # One-time QR mode: an unscanned code is replaced on the screen after this many seconds...
     DOOR_TICKET_SECONDS = int(os.environ.get("DOOR_TICKET_SECONDS", "20"))
+    # ...but a phone that read it may still use it up to this many seconds after it appeared
+    # (a real phone needs a few seconds: camera, tap, browser, internet).
+    DOOR_TICKET_ACCEPT_SECONDS = int(os.environ.get("DOOR_TICKET_ACCEPT_SECONDS", "60"))
 
     # Photo check (counting people in a class photo). Values chosen by measurement on
     # the lecturer's photos: see scripts/benchmark_headcount.py and the README.

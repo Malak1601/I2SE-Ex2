@@ -125,26 +125,37 @@ def close(session_id: int):
 @lecturer_required
 def qr(session_id: int):
     class_session = _get_session_or_404(session_id)
-    img = qrcode.make(_checkin_url(class_session), image_factory=qrcode.image.svg.SvgPathImage)
-    resp = Response(img.to_string(encoding="unicode"), mimetype="image/svg+xml")
+    resp = Response(_qr_svg(_checkin_url(class_session)), mimetype="image/svg+xml")
     resp.headers["Cache-Control"] = "no-store"  # the code changes, never cache it
     return resp
+
+
+def _qr_svg(url: str) -> str:
+    return qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage).to_string(encoding="unicode")
 
 
 @bp.get("/sessions/<int:session_id>/status")
 @lecturer_required
 def status(session_id: int):
-    """JSON polled every 2 seconds by the live page."""
+    """JSON polled by the live page (every 0.5 s with the one-time QR, else every 2 s).
+
+    When the check-in URL differs from the one the page already shows (`?known=`), the new QR
+    picture is included, so the page needs one round trip instead of two (found in the field
+    test: through the internet tunnel each round trip costs ~0.2 s).
+    """
     class_session = _get_session_or_404(session_id)
     service = attendance_service()
     checkins = service.checkins(session_id)
+    checkin_url = _checkin_url(class_session) if class_session.is_open else None
+    new_qr = _qr_svg(checkin_url) if checkin_url and request.args.get("known") != checkin_url else None
     return jsonify(
+        qr_svg=new_qr,
         open=class_session.is_open,
         mode=class_session.mode,
         present=len(checkins),
         total=len(service.list_students()),
         checkins=[{"name": c.student_name, "time": c.checked_in_at[11:19]} for c in checkins],
-        checkin_url=_checkin_url(class_session) if class_session.is_open else None,
+        checkin_url=checkin_url,
         seconds_until_rotation=round(token_service().seconds_until_rotation(), 1),
         lost=feedback_service().lost_count(session_id),
         comments=[{"text": c.text, "time": _clock_time(c.created_at)}

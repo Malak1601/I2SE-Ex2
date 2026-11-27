@@ -51,6 +51,16 @@ def _upgrade_old_database(conn: sqlite3.Connection) -> None:
     if "mode" not in columns:
         conn.execute("ALTER TABLE sessions ADD COLUMN mode TEXT NOT NULL DEFAULT 'projector'")
 
+    # One-time tickets: a ticket replaced on the screen is "retired", not "used", so a phone
+    # that read it a few seconds earlier can still use it (found in the field test).
+    ticket_columns = {row["name"] for row in conn.execute("PRAGMA table_info(qr_tickets)")}
+    if "retired_at" not in ticket_columns:
+        conn.execute("ALTER TABLE qr_tickets ADD COLUMN retired_at REAL")
+    conn.execute("DROP INDEX IF EXISTS one_unused_ticket_per_session")
+    # At most ONE ticket on the screen per lecture (a database rule, safe when requests race).
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS one_shown_ticket_per_session"
+                 " ON qr_tickets (session_id) WHERE used_at IS NULL AND retired_at IS NULL")
+
 
 def init_app(app: Flask) -> None:
     app.teardown_appcontext(close_db)

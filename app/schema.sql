@@ -23,11 +23,11 @@ CREATE TABLE IF NOT EXISTS qr_tickets (
     session_id INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
     token      TEXT    NOT NULL UNIQUE,
     created_at REAL    NOT NULL,
-    used_at    REAL               -- NULL = not used yet (still on the screen)
+    used_at    REAL,              -- when a phone used it (NULL = not used yet)
+    retired_at REAL               -- when it left the screen unused (NULL = still on the screen)
 );
--- At most ONE unused ticket per lecture: the one currently on the screen.
-CREATE UNIQUE INDEX IF NOT EXISTS one_unused_ticket_per_session
-    ON qr_tickets (session_id) WHERE used_at IS NULL;
+-- The index "at most ONE ticket on the screen per lecture" is created in db.py,
+-- after older databases have been given the retired_at column.
 
 -- One row per student who checked in to a session.
 CREATE TABLE IF NOT EXISTS checkins (

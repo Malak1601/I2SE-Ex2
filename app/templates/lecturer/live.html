@@ -140,7 +140,10 @@
 
   async function refresh() {
     try {
-      const res = await fetch(statusUrl, { cache: "no-store" });
+      // Tell the server which code we already show: it then sends a new QR picture only
+      // when the code changed (one round trip instead of two).
+      const res = await fetch(statusUrl + "?known=" + encodeURIComponent(lastCheckinUrl || ""),
+                              { cache: "no-store" });
       if (res.redirected || !res.ok) return;           // e.g. logged out
       const data = await res.json();
       document.getElementById("present").textContent = data.present;
@@ -160,7 +163,9 @@
       if (qr && data.checkin_url && data.checkin_url !== lastCheckinUrl) {
         if (doorMode && lastCheckinUrl !== null) flashNext();
         lastCheckinUrl = data.checkin_url;
-        qr.src = qrUrl + "?v=" + Date.now();
+        qr.src = data.qr_svg
+          ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(data.qr_svg)
+          : qrUrl + "?v=" + Date.now();
         document.getElementById("checkin-link").href = data.checkin_url;
       }
       renderPulse(data);
@@ -218,7 +223,8 @@
     }
   }
   refresh();
-  setInterval(refresh, doorMode ? 1000 : 2000);
+  // One-time QR: check twice a second, so the next student gets a new code quickly.
+  setInterval(refresh, doorMode ? 500 : 2000);
 
   // Counting takes a moment (or longer the very first time, while the AI model loads).
   document.getElementById("photo-form").addEventListener("submit", () => {

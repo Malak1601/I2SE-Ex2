@@ -28,8 +28,9 @@ def token_service() -> QRTokenService:
 
 
 def ticket_service() -> OneTimeTicketService:
-    return OneTimeTicketService(TicketRepository(get_db()),
-                                current_app.config["DOOR_TICKET_SECONDS"])
+    cfg = current_app.config
+    return OneTimeTicketService(TicketRepository(get_db()), cfg["DOOR_TICKET_SECONDS"],
+                                cfg["DOOR_TICKET_ACCEPT_SECONDS"])
 
 
 def headcount_service() -> HeadcountService:

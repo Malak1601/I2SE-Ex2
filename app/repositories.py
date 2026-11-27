@@ -120,9 +120,11 @@ class TicketRepository:
     def __init__(self, conn: sqlite3.Connection):
         self._conn = conn
 
-    def unused_ticket(self, session_id: int) -> Optional[sqlite3.Row]:
+    def shown_ticket(self, session_id: int) -> Optional[sqlite3.Row]:
+        """The ticket currently on the screen (not used and not retired), if any."""
         return self._conn.execute(
-            "SELECT token, created_at FROM qr_tickets WHERE session_id = ? AND used_at IS NULL",
+            "SELECT token, created_at FROM qr_tickets"
+            " WHERE session_id = ? AND used_at IS NULL AND retired_at IS NULL",
             (session_id,),
         ).fetchone()
 
@@ -135,19 +137,21 @@ class TicketRepository:
         )
         self._conn.commit()
 
-    def retire(self, session_id: int, token: str, used_at: float) -> None:
-        """Take a ticket off the screen without it being scanned (it got too old)."""
+    def retire(self, session_id: int, token: str, retired_at: float) -> None:
+        """Take a ticket off the screen because nobody scanned it in time. It is NOT used:
+        a phone that read it just before can still use it (within the acceptance time)."""
         self._conn.execute(
-            "UPDATE qr_tickets SET used_at = ? WHERE session_id = ? AND token = ? AND used_at IS NULL",
-            (used_at, session_id, token),
+            "UPDATE qr_tickets SET retired_at = ?"
+            " WHERE session_id = ? AND token = ? AND used_at IS NULL AND retired_at IS NULL",
+            (retired_at, session_id, token),
         )
         self._conn.commit()
 
-    def redeem(self, session_id: int, token: str, now: float, not_before: float) -> bool:
-        """Mark the ticket as used. Returns True only for the FIRST phone that scans it,
-        and only if the ticket was created after `not_before` (i.e. it is not too old).
+    def redeem(self, session_id: int, token: str, now: float, not_before: float) -> str:
+        """Use the ticket. Returns "ok" only for the FIRST phone that scans it in time;
+        otherwise "used" (someone was first), "expired" (too old) or "unknown".
 
-        This is a single UPDATE statement, and the database runs it atomically: if two
+        The UPDATE is a single statement, which the database runs atomically: if two
         phones scan at the same moment, only one of them changes the row (rowcount 1);
         the other finds used_at already set and changes nothing (rowcount 0).
         """
@@ -157,7 +161,15 @@ class TicketRepository:
             (now, session_id, token, not_before),
         )
         self._conn.commit()
-        return cur.rowcount == 1
+        if cur.rowcount == 1:
+            return "ok"
+        row = self._conn.execute(
+            "SELECT used_at FROM qr_tickets WHERE session_id = ? AND token = ?",
+            (session_id, token),
+        ).fetchone()
+        if row is None:
+            return "unknown"
+        return "used" if row["used_at"] is not None else "expired"
 
 
 class PhotoCheckRepository:

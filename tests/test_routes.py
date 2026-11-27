@@ -202,3 +202,44 @@ def test_friend_who_scans_first_gets_in_but_the_next_student_notices(app, lectur
     resp = student_in_class.get(url)                         # the next student scans the same code
     assert resp.status_code == 403 and "already used" in resp.text   # ...and notices
     assert app.test_client().get(url).status_code == 403     # nobody else can use it
+
+
+def test_slow_phone_checks_in_and_messages_say_what_happened(app, lecturer, monkeypatch):
+    """Field test: a phone read the code, but by the time the page opened the screen had
+    changed. It must still work, and refusals must say 'used' or 'expired' correctly."""
+    from app.db import get_db
+    from app.repositories import TicketRepository
+    from app.routes import lecturer as lecturer_routes, student as student_routes
+    from app.services.ticket_service import OneTimeTicketService
+
+    now = [1_000_000.0]                                   # a clock we move by hand
+    def tickets():
+        return OneTimeTicketService(TicketRepository(get_db()), 20, 60, clock=lambda: now[0])
+    monkeypatch.setattr(lecturer_routes, "ticket_service", tickets)
+    monkeypatch.setattr(student_routes, "ticket_service", tickets)
+
+    sid = start_lecture(lecturer, mode="door")
+    url = door_url(lecturer, sid)                         # the phone reads this code
+    now[0] += 25
+    assert door_url(lecturer, sid) != url                 # the screen has moved on
+    assert app.test_client().get(url).status_code == 200  # the slow phone still gets in
+
+    resp = app.test_client().get(url)                     # a friend with a photo of it
+    assert resp.status_code == 403 and "already used" in resp.text
+
+    idle = door_url(lecturer, sid)                        # a code nobody scans...
+    now[0] += 61
+    resp = app.test_client().get(idle)                    # ...photographed and used too late
+    assert resp.status_code == 403 and "no longer valid" in resp.text
+
+
+def test_status_sends_the_new_qr_picture_only_when_the_code_changed(app, lecturer):
+    sid = start_lecture(lecturer, mode="door")
+    first = lecturer.get(f"/lecturer/sessions/{sid}/status").get_json()
+    assert first["qr_svg"].startswith("<svg")                       # the page shows nothing yet
+    url = first["checkin_url"]
+    same = lecturer.get(f"/lecturer/sessions/{sid}/status", query_string={"known": url}).get_json()
+    assert same["qr_svg"] is None                                    # unchanged: nothing to send
+    app.test_client().get(url.split("localhost", 1)[1])              # a student scans
+    after = lecturer.get(f"/lecturer/sessions/{sid}/status", query_string={"known": url}).get_json()
+    assert after["checkin_url"] != url and after["qr_svg"].startswith("<svg")

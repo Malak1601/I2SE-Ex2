@@ -24,7 +24,7 @@
 
 | Fake | Replaces | Why |
 |---|---|---|
-| `FakeClock` / `Clock` (a number we move by hand) | `time.time` | Test "expires after 20 s", "closes after 2 min", "fades after 5 min" instantly and exactly at the boundary |
+| `FakeClock` / `Clock` (a number we move by hand) | `time.time` | Test "replaced after 20 s, accepted until 60 s", "closes after 2 min", "fades after 5 min" instantly and exactly at the boundary |
 | `FakeDetector` | `YoloPeopleDetector` | Tests don't need the 1.5 GB AI library; we choose how many people it "sees" |
 | `FakeLLM` (records prompts, can fail) | `OpenAIClient` | No internet, no cost; lets us check what is sent and how failures are handled |
 | `FakeFetcher` | `RepoFetcher` (GitHub) | Offline; any repository content, including copies |
@@ -34,12 +34,12 @@ Each test app also sets `OPENAI_API_KEY = None`, so tests can never use a real k
 
 ## 4. Tests per class
 
-Total: **168 tests**, all passing, in about 20 seconds.
+Total: **174 tests**, all passing, in about 20 seconds.
 
 | Class / unit (component) | Test file | Tests | What is checked |
 |---|---|---|---|
 | `QRTokenService` | `test_token_service.py` | 10 | Valid now and in the previous window; expires after 2 windows; changes every window; bound to the lecture and the secret; garbage refused |
-| `OneTimeTicketService` + `TicketRepository` | `test_ticket_service.py` | 10 | Same code until used; **works once**; new code after a scan; idle code expires at exactly 20 s (boundary); bound to its lecture; at most one unused code (database rule) |
+| `OneTimeTicketService` + `TicketRepository` | `test_ticket_service.py` | 14 | Same code until used; **works once** (also after leaving the screen); new code after a scan; replaced on screen at 20 s; **a slow phone still gets in**; accepted at 59 s, expired at 60 s; the refusal reason (used / expired / unknown); bound to its lecture; one code on screen (database rule); old databases upgraded |
 | `AttendanceService` | `test_attendance_service.py` | 9 | Check-in; no double check-in; one phone = one student; same phone in another lecture is fine; closed lecture; unknown lecture/student; report includes absent students |
 | `AttendanceExporter` | `test_export_service.py` | 2 | CSV with BOM and Hebrew names; Excel content and header |
 | `ClassListReader` + startup loading | `test_class_list.py` | 11 | Moodle export (Hebrew/English columns, missing cells); emails never returned; plain CSV; spaces/repeats/blank rows; clear errors; loads once, never duplicates, waits for a missing file |
@@ -47,7 +47,7 @@ Total: **168 tests**, all passing, in about 20 seconds.
 | `PollService`, `FeedbackService` | `test_live_class.py` | 29 | One vote per phone; checked-in phones only; auto-close at 2 min; a new poll closes the old one; invalid polls; comments anonymous, rate-limited, accepted after class; "I'm lost" counts once per phone and fades at 5 min; full flow through the pages; results hidden until close; HTML shown as text |
 | `TranscriptParser`, `LectureAnalyzer`, `LectureReportService` | `test_lecture_report.py` | 25 | VTT with speakers, SRT, TXT, old Hebrew encoding, bad files; pace and fast segments; the 3 planted stutters; Hebrew fillers not matched inside longer words; long silences; lecturer vs. students; AI answer trimmed; works without AI and when AI fails; transcript not stored |
 | `parse_repo_link`, `RepoFetcher`, `fingerprint`, `RepoAnalyzer`, `ClassProfile`, `HomeworkReviewService` | `test_homework.py` | 33 | Real messy link patterns; non-repository links; zip limits (binaries, skipped folders, huge files); text-only fallback; **renamed copy detected**, different code not, comments ignored; Ex1 checklist; comparison excludes the repo itself; AI never sees who is similar; 1-hour reuse; 5 per hour; students never see other students' links; rebuilding the class profile clears saved reviews |
-| Routes (lecturer + student) | `test_routes.py` | 19 | Login required; wrong PIN; no redirect to other sites; QR is an SVG; full check-in flow and export; invalid/expired token; submit without scan; friend from the same phone; closed lecture; 404s; one-time QR mode; mode switch; behind a tunnel the QR uses https; secure phone cookie on https; unsafe settings refused online; the honest limit of the one-time QR (a friend who scans first gets in once, the next student notices) |
+| Routes (lecturer + student) | `test_routes.py` | 21 | Login required; wrong PIN; no redirect to other sites; QR is an SVG; full check-in flow and export; invalid/expired token; submit without scan; friend from the same phone; closed lecture; 404s; one-time QR mode; mode switch; behind a tunnel the QR uses https; secure phone cookie on https; unsafe settings refused online; the honest limit of the one-time QR (a friend who scans first gets in once, the next student notices); a slow phone gets in and refusals say "used" or "no longer valid" |
 
 ## 5. Coverage
 
@@ -83,7 +83,7 @@ Measured with `pytest --cov=app`: **92 % of all lines**.
 | Requirement | Tests |
 |---|---|
 | FR-ATT-01 PIN | `test_lecturer_pages_require_login`, `test_wrong_pin_is_rejected` |
-| FR-ATT-03/04 One-time QR | `test_a_code_works_only_once`, `test_a_new_code_appears_after_a_scan`, `test_unscanned_code_is_replaced_when_too_old`, `test_door_code_works_for_one_phone_only` |
+| FR-ATT-03/04 One-time QR | `test_a_code_works_only_once`, `test_a_new_code_appears_after_a_scan`, `test_unscanned_code_is_replaced_on_screen_after_20_seconds`, `test_slow_phone_can_still_use_a_code_that_just_left_the_screen`, `test_door_code_works_for_one_phone_only` |
 | FR-ATT-05 Rotating QR | `test_token_from_previous_window_is_still_valid`, `test_token_expires_after_two_windows` |
 | FR-ATT-06 Mode switch | `test_lecturer_can_switch_modes` |
 | FR-ATT-07–10 Check-in rules | `test_same_student_cannot_check_in_twice`, `test_one_phone_cannot_check_in_two_students`, `test_closed_lecture_refuses_students`, `test_submit_without_scanning_is_rejected` |
@@ -103,7 +103,8 @@ Measured with `pytest --cov=app`: **92 % of all lines**.
 
 | Bug | Found by | Fix |
 |---|---|---|
-| A one-time code exactly 20 s old was "expired" on screen but still accepted when scanned | `test_unscanned_code_is_replaced_when_too_old` | Same rule (`<` 20 s) in both places |
+| A one-time code exactly 20 s old was "expired" on screen but still accepted when scanned | Unit test at the boundary | Same rule in both places |
+| **Field test, real phone:** a scan failed with "already used": the code had been replaced on screen during the seconds the phone needed, and the message was wrong | The lecturer's own phone, on mobile data | Screen time (20 s) separated from acceptance time (60 s); refusals now say "used" or "no longer valid" |
 | An "I'm lost" press exactly 5 minutes old still counted | `test_lost_counts_phones_and_fades_after_5_minutes` | Strict comparison |
 | Helper functions named like their modules were replaced by the module on import | `test_upload_and_view_report` | Renamed the helpers |
 | Speaker names with digits ("Student 1") were rejected | Sample transcript analysis | Reject only links and emails |

@@ -56,7 +56,7 @@ Priority: **M** = must, **S** = should.
 | FR-ATT-01 | The lecturer logs in with a PIN; all lecturer pages require it. | M |
 | FR-ATT-02 | The lecturer starts a lecture with a title and a check-in mode (one-time QR by default). | M |
 | FR-ATT-03 | **One-time QR:** each code is accepted for exactly one scan; the screen shows a new code within about 1 second. | M |
-| FR-ATT-04 | An unscanned one-time code is replaced after 20 seconds. | M |
+| FR-ATT-04 | An unscanned one-time code is replaced on the screen after 20 seconds, but stays valid (if unused) up to 60 seconds after it appeared, so a phone that read it a moment earlier still gets in. | M |
 | FR-ATT-05 | **Rotating QR:** the code changes every 30 seconds; the current and previous code are accepted. | M |
 | FR-ATT-06 | The lecturer can switch between the two modes during a lecture. | S |
 | FR-ATT-07 | After a valid scan, the student chooses their name from the class list and submits within 5 minutes. | M |
@@ -123,7 +123,7 @@ Priority: **M** = must, **S** = should.
 | NFR-05 Security | Lecturer pages need the PIN; QR tokens cannot be guessed (HMAC / 96-bit random); student repositories are never executed; cookies are SameSite=Lax and HttpOnly. | Code review and tests |
 | NFR-06 Reliability | Every feature works without the AI; AI answers are validated and trimmed. | Tests with a failing and a missing AI |
 | NFR-07 Maintainability | Layers (routes → services → repositories → database); AI and detector behind interfaces. | Class diagrams in [design.md](design.md) |
-| NFR-08 Testability | Automated tests run offline in seconds. | 168 tests, 92 % line coverage, about 20 s |
+| NFR-08 Testability | Automated tests run offline in seconds. | 174 tests, 92 % line coverage, about 20 s |
 | NFR-09 Portability | Runs on any OS with Python 3.10+. | Tested on Linux (WSL) |
 | NFR-10 Language | Hebrew names and text display correctly (right-to-left) and export correctly to Excel. | `dir="auto"`, `<bdi>`, UTF-8 BOM in CSV |
 
@@ -149,7 +149,9 @@ The lecturer asked in class for the "happy case" and the "edge cases" of registr
 |---|---|---|---|
 | E1 | A student sends a photo of a one-time QR that someone already scanned | "This code was already used. Scan the new code on the screen." | `test_door_code_works_for_one_phone_only` |
 | E1b | A student photographs a code **before anyone scans it** and the friend at home scans it within seconds | The friend gets in once (a known limit: no QR scheme prevents this). The student in class who was next sees "already used", so the attempt is visible; the photo check shows more check-ins than people | `test_friend_who_scans_first_gets_in_but_the_next_student_notices` |
-| E2 | Nobody scans the code for a while, and someone photographs it | The code is replaced after 20 s; the photo stops working | `test_unscanned_code_is_replaced_when_too_old` |
+| E2 | Nobody scans the code for a while, and someone photographs it | The screen shows a new code after 20 s; the photo stops working 60 s after the code appeared | `test_code_is_accepted_up_to_60_seconds_then_expired` |
+| E2b | A real phone needs a few seconds (camera, tap, browser, internet) and the code on the screen changed meanwhile | Still accepted (found in the field test with a real phone) | `test_slow_phone_can_still_use_a_code_that_just_left_the_screen`, `test_slow_phone_checks_in_and_messages_say_what_happened` |
+| E2c | A code is refused | The message says why: "already used" (someone was first) or "no longer valid" (too old) | `test_slow_phone_checks_in_and_messages_say_what_happened` |
 | E3 | Two phones scan the same one-time code at the same moment | Exactly one succeeds (one atomic database update) | `test_a_code_works_only_once` + load test: 100 simultaneous scans |
 | E4 | A student scans the rotating QR just before it changes | The previous code is still accepted | `test_token_from_previous_window_is_still_valid` |
 | E5 | A student scans, then takes 2 minutes to find their name | The 5-minute pass still allows the submission | `test_door_code_works_for_one_phone_only` |

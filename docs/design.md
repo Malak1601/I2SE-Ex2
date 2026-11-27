@@ -47,9 +47,11 @@ flowchart TB
     RS & WS --> DB
 ```
 
-**Real-time updates use polling:** the lecturer's page asks `/status` every 1 s (one-time QR) or
+**Real-time updates use polling:** the lecturer's page asks `/status` every 0.5 s (one-time QR) or
 2 s, and the class page asks `/state` every 3 s. It is simpler than WebSockets, easy to test,
-and fast enough for a classroom (see decision D3).
+and fast enough for a classroom (see decision D3). With the one-time QR, the status answer
+includes the new QR picture when the code changed, so the screen needs one round trip, not two
+(field test: through the tunnel each round trip costs ~0.2 s; the new code now appears in ~0.5 s).
 
 ## 2. Main software components
 
@@ -343,10 +345,10 @@ sequenceDiagram
     participant T as OneTimeTicketService
     participant A as AttendanceService
     participant DB as SQLite
-    loop every 1 s
+    loop every 0.5 s
       Screen->>T: current_token(lecture)
-      T->>DB: unused ticket, younger than 20 s? (else create one)
-      T-->>Screen: token, shown as a QR code
+      T->>DB: ticket on screen, younger than 20 s? (else retire it, create one)
+      T-->>Screen: token (+ QR picture if it changed)
     end
     Phone->>Web: GET /checkin/7?t=TOKEN (scan)
     Web->>T: redeem(7, TOKEN)
@@ -544,7 +546,7 @@ one "I'm lost" row per phone (primary key).
 | **Repository** | `repositories.py` | Services never write SQL; easy to change the database |
 | **Strategy** | `PeopleDetector` (YOLO / fake), `LLMClient` (OpenAI / none / fake) | Swap the AI or the detector without touching the features; offline tests |
 | **Application factory** | `create_app()` | Each test builds a fresh app with its own temporary database |
-| **Dependency injection** | Clocks, detector, AI client, GitHub fetcher are passed in | Tests control time (expiry after 20 s, polls after 2 min) and stay offline |
+| **Dependency injection** | Clocks, detector, AI client, GitHub fetcher are passed in | Tests control time (codes after 20 s / 60 s, polls after 2 min) and stay offline |
 | **Value objects** | Frozen dataclasses in `models.py` | Simple, immutable data passed between layers |
 | **Adapter** | `ClassListReader`, `TranscriptParser` | Convert outside formats (Moodle Excel, Zoom VTT) into our model |
 
@@ -552,9 +554,9 @@ one "I'm lost" row per phone (primary key).
 
 | # | Decision | Alternatives considered | Why |
 |---|---|---|---|
-| D1 | **One-time QR** (each code works for one scan) as the default check-in | Rotating QR (most other solutions), static QR, typed code, GPS | A rotating code can be photographed and used by anyone, unnoticed, for up to 60 s. A one-time code works for one person only, within seconds (before the next scan, max 20 s), and a cheat is visible to the next student. Not impossible: the photo check covers the rest. Rotating QR kept as a one-click option for big classes (speed vs. security trade-off) |
+| D1 | **One-time QR** (each code works for one scan) as the default check-in | Rotating QR (most other solutions), static QR, typed code, GPS | A rotating code can be photographed and used by anyone, unnoticed, for up to 60 s. A one-time code works for one person only, before the next scan (max 60 s), and a cheat is visible to the next student. The screen changes an idle code every 20 s; acceptance lasts 60 s because a real phone needs a few seconds (field test). Not impossible: the photo check covers the rest. Rotating QR kept as a one-click option for big classes (speed vs. security trade-off) |
 | D2 | Count people with **YOLO locally at 1920 px** | Cloud multimodal LLM; face recognition | Measured on the lecturer's 21 photos: 640 px finds only a third; 1920 px finds real people only. LLMs miscount crowds. Local = free, offline, private. No faces stored |
-| D3 | **Polling** for live updates | WebSockets | Simpler to build, test and explain; 1–3 s is fast enough for a class |
+| D3 | **Polling** for live updates | WebSockets | Simpler to build, test and explain; 0.5–3 s is fast enough for a class (the one-time QR screen polls every 0.5 s and gets the new QR in the same answer) |
 | D4 | **Names only** from the class list | Emails, IDs, Google sign-in | The assignment excludes personal information; sign-in adds friction (KISS) |
 | D5 | **Photo is a hint, the lecturer decides** | Automatically remove extra check-ins | Hidden people make the count slightly low; a false accusation is worse than a missed one |
 | D6 | **Measure first, AI second** | Let the AI do everything | Exact numbers from our code; works without a key; small and cheap AI calls; AI output validated |

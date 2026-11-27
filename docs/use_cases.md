@@ -70,7 +70,8 @@ flowchart LR
 - 2a. The code was already used (e.g. a photo sent to a friend) → "This code was already used. Scan the new code on the screen."
 - 2a'. A friend at home scanned a photo of this code a moment earlier → the friend got in; the student in class sees 2a and scans the next code (the attempt is visible; see the photo check).
 - 2b. Two phones scan the same code at the same moment → exactly one continues; the other sees 2a.
-- 2c. The code waited 20 s unscanned → it was replaced; a photo of it is refused (2a).
+- 2c. The code waited 20 s unscanned → the screen shows a new one; the old one is still accepted (if unused) until 60 s after it appeared, then "no longer valid".
+- 2d. The phone is slow and the screen changed while the page was opening → still accepted (2c).
 - 4a. The student takes longer → the scan gives a 5-minute pass; refreshing the page keeps it.
 - 5a. The student already checked in → "… is already checked in."
 - 5b. This phone already checked in someone else → "This phone was already used to check in …".

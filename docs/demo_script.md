@@ -30,7 +30,7 @@ notice before each step.
 | **3:00–3:40** Class pulse | A quick poll "Did you understand this part?"; bars grow live; a few "😕 I'm lost" and an anonymous question appear. | "Anonymous, so shy students take part. The poll closes itself after 2 minutes: you asked us not to waste class time on phones." |
 | **3:40–4:10** Lecture report | Open the prepared report: pace, filler words, the "בעצם בעצם" repetitions, talking share, 3 tips. | "A short report that helps the lecturer improve: what you asked for, unlike Zoom's summary." |
 | **4:10–4:40** Homework review | The prepared review: Ex1 checklist, "README longer than 58% of the class", copy check. | "We measured all 54 Ex1 submissions. A copy with every variable renamed scores 80%; honest pairs at most 16%. No copies in this class." |
-| **4:40–5:00** Close | **Close check-in → Download Excel** (Present/Absent for all 104). | "168 automated tests, 92% coverage; everything measured on your real data. Thank you!" |
+| **4:40–5:00** Close | **Close check-in → Download Excel** (Present/Absent for all 104). | "174 automated tests, 92% coverage; everything measured on your real data. Thank you!" |
 
 ## If something goes wrong
 
@@ -47,12 +47,12 @@ notice before each step.
 | Question | Answer |
 |---|---|
 | Why not a rotating QR like everyone? | Anyone can use a photo of it, unnoticed, for up to a minute. Ours works for one person, for seconds. Rotating is still available for big halls. |
-| **So can't a student photograph a fresh code and send it before anyone scans?** | **Yes, and we say so.** The friend must scan within seconds (before the next student, max 20 s), only one person gets in, and it's visible: the next student sees "already used". The photo check then shows one check-in too many. No QR can stop a student from handing over their own phone either; that's why the photo check exists. |
+| **So can't a student photograph a fresh code and send it before anyone scans?** | **Yes, and we say so.** The friend must scan before the next student does (seconds in a class, at most 60 s), only one person gets in, and it's visible: the next student sees "already used". The photo check then shows one check-in too many. No QR can stop a student from handing over their own phone either; that's why the photo check exists. |
 | A student with two phones? | QR can't stop that; the photo check shows more check-ins than people, and the lecturer decides. |
 | Why not face recognition? | Needs consent and a face database; you asked for simplicity. We store no faces. |
 | Why only names, not emails? | The assignment says no personal information: we keep the minimum. |
 | How accurate is the photo count? | We checked 142 people box by box: 98.6 % of boxes are real people, 97.9 % of people are found, off by at most one per photo. It misses people hidden behind others and once counted a face on a laptop screen. |
 | What if the photo count is wrong? | It only warns, with a margin of 2 people or 10 %; it never removes anyone. |
-| Why polling and not WebSockets? | Simpler to build, test and explain; 1–3 s is enough in a class. |
+| Why polling and not WebSockets? | Simpler to build, test and explain; 0.5–3 s is enough in a class. |
 | How do you know the copy detector works? | We renamed all 601 names in a real submission: still 80%. Honest pairs: at most 16%. |
 | Is the AI feedback reliable? | Numbers come from our code; the AI only writes text, is told files are data, and its answer is checked. |
