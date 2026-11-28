@@ -291,3 +291,9 @@ def test_rebuilding_the_class_profile_clears_saved_reviews(app, tmp_path, monkey
     assert "Saved reviews cleared" in result.output
     with app.app_context():
         assert get_db().execute("SELECT COUNT(*) FROM homework_reviews").fetchone()[0] == 0
+
+
+def test_badly_shaped_ai_answer_does_not_crash_the_review(service):
+    svc, _ = service(FakeLLM({"summary": "ok", "issues": None, "strengths": "x"}))
+    review = svc.review("https://github.com/weak/repo", requester="phone-1")
+    assert review.ai["issues"] == [] and review.ai["strengths"] == []

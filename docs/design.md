@@ -6,7 +6,9 @@ Contents: 1 Architecture · 2 Components · 3 Class diagrams · 4 Sequence diagr
 ## 1. Architecture
 
 OnceIn is a **layered** web application. Each layer only talks to the one below it, so the
-rules (services) can be tested without a browser, and the SQL lives in one place.
+rules (services) can be tested without a browser. The SQL of features 1–3 lives in the
+repositories; the two small, self-contained services of features 4–5 (lecture report, homework
+review) run their few queries themselves (the `RS & WS --> DB` arrow below).
 
 ```mermaid
 flowchart TB
@@ -26,7 +28,7 @@ flowchart TB
       RS["LectureReportService"]
       WS["HomeworkReviewService"]
     end
-    subgraph Data["Repositories: the only SQL"]
+    subgraph Data["Repositories: the SQL of features 1-3"]
       REPO["Student, Session, CheckIn, Ticket, PhotoCheck, Poll, Comment, LostSignal repositories"]
     end
     DB[("SQLite")]
@@ -60,7 +62,7 @@ includes the new QR picture when the code changed, so the screen needs one round
 | App factory & config | `app/__init__.py`, `config.py` | Builds the app; settings from environment / `.env`; creates tables; loads the class list; chooses the people detector and the AI client |
 | Database | `db.py`, `schema.sql` | One connection per request; schema; upgrade of old databases; command-line tools (`import-students`, `build-class-profile`, `check-ai`) |
 | Domain model | `models.py` | Plain data classes: `Student`, `ClassSession`, `CheckIn`, `AttendanceRow`, `PhotoCheck`, `Poll`, `PollOption`, `Comment` |
-| Repositories | `repositories.py` | All SQL; turns rows into model objects |
+| Repositories | `repositories.py` | The SQL of features 1–3; turns rows into model objects |
 | Class list | `class_list.py` | `ClassListReader`: reads the Moodle export; keeps names only |
 | Attendance | `services/attendance_service.py` | Check-in rules, sessions, report |
 | QR codes | `services/ticket_service.py`, `token_service.py` | One-time tickets (stored); rotating tokens (HMAC, nothing stored) |
@@ -85,12 +87,15 @@ classDiagram
       +close_session(session_id)
       +check_in(session_id, student_id, device_id) CheckIn
       +checkins(session_id) List~CheckIn~
+      +class_students() List~Student~
       +report(session_id) List~AttendanceRow~
     }
     class OneTimeTicketService {
-      +max_age_seconds int
+      +show_seconds int
+      +accept_seconds int
       +current_token(session_id) str
-      +redeem(session_id, token) bool
+      +scans(session_id) int
+      +redeem(session_id, token) str
     }
     class QRTokenService {
       +rotation_seconds int
@@ -123,10 +128,11 @@ classDiagram
       +list_for_session(session_id) List~CheckIn~
     }
     class TicketRepository {
-      +unused_ticket(session_id)
+      +shown_ticket(session_id)
       +add(session_id, token, created_at)
-      +retire(session_id, token, used_at)
-      +redeem(session_id, token, now, not_before) bool
+      +retire(session_id, token, retired_at)
+      +used_count(session_id) int
+      +redeem(session_id, token, now, not_before) str
     }
     class ClassSession {
       +id int
@@ -166,6 +172,9 @@ The two QR classes have the same job ("give me the current code; is this code va
 different rules: a one-time ticket must be **stored** (to remember it was used), while a
 rotating token is **computed** (HMAC of the lecture id and the 30-second window), so nothing
 is stored.
+
+`redeem` returns why a code was refused, not only yes/no: `"ok"`, `"used"` (someone was first),
+`"expired"` (older than 60 s) or `"unknown"`, so the phone can show the right message.
 
 ### 3.2 Photo check (Strategy pattern)
 
@@ -313,7 +322,7 @@ classDiagram
       +read_zip(data) RepoFiles
     }
     class RepoAnalyzer {
-      +analyze(files) RepoStats
+      +analyze(files) tuple_stats_sketch_readme
     }
     class ClassProfile {
       +save(ref, stats, sketch, error)
@@ -352,10 +361,10 @@ sequenceDiagram
     end
     Phone->>Web: GET /checkin/7?t=TOKEN (scan)
     Web->>T: redeem(7, TOKEN)
-    T->>DB: UPDATE ticket SET used_at=now WHERE token=TOKEN AND used_at IS NULL
+    T->>DB: UPDATE ticket SET used_at=now WHERE token=TOKEN AND used_at IS NULL AND created less than 60 s ago
     Note over T,DB: One atomic statement: if two phones race, only one row changes
     DB-->>T: 1 row changed
-    T-->>Web: true
+    T-->>Web: "ok" (else "used" / "expired" / "unknown")
     Web-->>Phone: 5-minute pass (cookie) + list of names
     Note over Screen: next poll: the ticket is used, so a new QR appears
     Phone->>Web: POST /checkin/7 (student_id)
@@ -506,7 +515,8 @@ erDiagram
     QR_TICKETS {
       text token UK
       real created_at
-      real used_at "NULL = on screen"
+      real used_at "NULL = not used yet"
+      real retired_at "NULL = still on the screen"
     }
     PHOTO_CHECKS {
       int people_in_photo
@@ -535,7 +545,7 @@ erDiagram
 
 **Rules enforced by the database itself** (so they hold even when two requests arrive at once):
 `UNIQUE(session_id, student_id)` and `UNIQUE(session_id, device_id)` on check-ins; at most one
-unused ticket per lecture (partial unique index); one vote per phone per poll (primary key);
+ticket on the screen per lecture (partial unique index on tickets not used and not retired); one vote per phone per poll (primary key);
 one "I'm lost" row per phone (primary key).
 
 ## 6. Design patterns used
@@ -543,7 +553,7 @@ one "I'm lost" row per phone (primary key).
 | Pattern | Where | Why |
 |---|---|---|
 | **Layered architecture** | routes → services → repositories → SQLite | Rules testable without a browser; SQL in one place |
-| **Repository** | `repositories.py` | Services never write SQL; easy to change the database |
+| **Repository** | `repositories.py` | The attendance and class-channel services never write SQL; easy to change the database |
 | **Strategy** | `PeopleDetector` (YOLO / fake), `LLMClient` (OpenAI / none / fake) | Swap the AI or the detector without touching the features; offline tests |
 | **Application factory** | `create_app()` | Each test builds a fresh app with its own temporary database |
 | **Dependency injection** | Clocks, detector, AI client, GitHub fetcher are passed in | Tests control time (codes after 20 s / 60 s, polls after 2 min) and stay offline |

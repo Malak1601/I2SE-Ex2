@@ -89,3 +89,10 @@ def text_list(value, limit: int, max_len: int = 400) -> list[str]:
 
 def text(value, max_len: int = 1500) -> str:
     return str(value).strip()[:max_len] if value else ""
+
+
+def dict_list(value, limit: int) -> list[dict]:
+    """The objects of a list, whatever the model actually returned (None, a string, a dict...)."""
+    if not isinstance(value, list):
+        return []
+    return [item for item in value[:limit] if isinstance(item, dict)]

@@ -84,6 +84,11 @@ class Config:
     EXTRA_STUDENTS = os.environ.get("EXTRA_STUDENTS", "Lecturer (demo)")
 
 
+def extra_student_names(value: str) -> list[str]:
+    """EXTRA_STUDENTS ("A; B") as a list of names. These are demo entries, not real students."""
+    return [n.strip() for n in (value or "").split(";") if n.strip()]
+
+
 def public_safety_problems(config) -> list[str]:
     """Reasons it is NOT safe to put this app on the internet with these settings."""
     problems = []

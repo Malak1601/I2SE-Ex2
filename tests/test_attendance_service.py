@@ -64,3 +64,15 @@ def test_report_lists_present_and_absent_students(service):
     service.check_in(session.id, student_id(service, "Bob"), "phone-1")
     report = {row.student.name: row.present for row in service.report(session.id)}
     assert report == {"Alice": False, "Bob": True, "Carol": False}
+
+
+def test_demo_entry_can_check_in_but_is_not_in_the_attendance_file(service):
+    # "Lecturer (demo)" lets the lecturer try check-in in class; it is not a student,
+    # so it must not appear as "Absent" in the file or count in the class size.
+    service._students.add_many(["Lecturer (demo)"])
+    service._demo_names = frozenset({"Lecturer (demo)"})
+    session = service.start_session("L")
+    service.check_in(session.id, student_id(service, "Lecturer (demo)"), "phone-1")
+    assert "Lecturer (demo)" in [s.name for s in service.list_students()]   # can still check in
+    assert [s.name for s in service.class_students()] == ["Alice", "Bob", "Carol"]
+    assert [row.student.name for row in service.report(session.id)] == ["Alice", "Bob", "Carol"]

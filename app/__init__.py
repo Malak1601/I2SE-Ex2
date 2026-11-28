@@ -9,7 +9,7 @@ from flask import Flask, redirect, url_for
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import db
-from .config import Config
+from .config import Config, extra_student_names
 
 
 def create_app(test_config: dict | None = None) -> Flask:
@@ -76,5 +76,5 @@ def _prepare_database(app: Flask) -> None:
                 # start once the file is in place.
                 app.logger.warning("No class list found (%s): nobody can check in yet", path)
                 return
-        extras = [n.strip() for n in app.config["EXTRA_STUDENTS"].split(";") if n.strip()]
+        extras = extra_student_names(app.config["EXTRA_STUDENTS"])
         students.add_many(extras)  # already-present names are skipped

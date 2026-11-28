@@ -20,7 +20,7 @@ Introduction to Software Engineering (OOP/OOD), Ariel University, **Ex2: Vibe Co
 | 7–8 | [Design](docs/design.md): components, class diagrams, sequence diagrams, data model, design decisions |
 | 9 | [Testing strategy](docs/testing_strategy.md): tests per class, coverage, traceability |
 | 10 | The app: `app/` (see "Running it" below) |
-| 11 | [Demo script](docs/demo_script.md) (5 minutes) and likely questions |
+| 11 | [Demo script](docs/demo_script.md) (10 minutes, as the assignment asks) and likely questions |
 | 12 | [Conclusion](docs/conclusion.md) |
 | | [Field test with real phones](docs/field_test.md): the sheet to fill in at the rehearsal |
 
@@ -280,6 +280,7 @@ with Hebrew columns שם פרטי / שם משפחה or English First name / Last
   `.gitignore`, so real names, emails and class photos are **never pushed to GitHub**.
 - Without it (e.g. on a fresh clone), `data/students.csv` is used: 40 placeholder names.
 - A `Lecturer (demo)` entry is always added so the lecturer can try check-in during the demo.
+  It is not a student: it is left out of the class size and of the Excel/CSV attendance file.
 
 The list is loaded automatically the first time the app starts with an empty database.
 To add names to an existing database:
@@ -301,7 +302,7 @@ The tests use a fresh temporary database for every test and cover:
 - **`QRTokenService`** (rotating QR): tokens are valid in the current and previous 30 s window,
   expire after that, are bound to one lecture and to the secret key.
 - **`AttendanceService`**: no double check-ins, one phone = one student, closed lectures refuse
-  check-ins, and the report lists absent students too.
+  check-ins, the report lists absent students too, and the demo entry is left out of it.
 - **`AttendanceExporter`**: CSV and Excel content, including non-English (Hebrew) names.
 - **`HeadcountService`** + `compare()`: counting with a fake detector (so tests don't need the
   AI library), phone photo rotation, non-photos and huge images refused, the three verdicts
@@ -341,7 +342,8 @@ app/
                        polls, poll_options, votes, comments, lost_signals,
                        lecture_reports, class_repos, homework_reviews
   models.py            Student, ClassSession, CheckIn, AttendanceRow (data classes)
-  repositories.py      the only place with SQL (Repository pattern)
+  repositories.py      the SQL for features 1–3 (Repository pattern); features 4–5 keep their
+                       few queries inside their own service
   services/
     ticket_service.py      OneTimeTicketService: one-time QR codes
     token_service.py       QRTokenService: rotating signed QR codes
@@ -369,12 +371,13 @@ docs/                  SoW, SRS, use cases, design (UML), testing strategy, tool
 scripts/benchmark_headcount.py   the photo-count experiment
 models/                downloaded AI model files (git-ignored)
 tests/                 pytest test suite
-run.py                 starts the development server
+run.py                 starts the app (Waitress server; FLASK_DEBUG=1 for Flask's dev server)
 ```
 
 **Layers:** `routes` (HTTP) → `services` (rules) → `repositories` (SQL) → SQLite.
 Each layer only talks to the one below it, which keeps the business rules testable
-without a browser or a real database file.
+without a browser or a real database file. (The lecture report and homework review services
+are small and self-contained, so they run their few queries themselves.)
 
 ## Known limitations (for now)
 

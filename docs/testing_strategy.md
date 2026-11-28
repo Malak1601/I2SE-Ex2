@@ -34,36 +34,38 @@ Each test app also sets `OPENAI_API_KEY = None`, so tests can never use a real k
 
 ## 4. Tests per class
 
-Total: **176 tests**, all passing, in about 20 seconds.
+Total: **180 tests**, all passing, in under a minute.
 
 | Class / unit (component) | Test file | Tests | What is checked |
 |---|---|---|---|
 | `QRTokenService` | `test_token_service.py` | 10 | Valid now and in the previous window; expires after 2 windows; changes every window; bound to the lecture and the secret; garbage refused |
 | `OneTimeTicketService` + `TicketRepository` | `test_ticket_service.py` | 14 | Same code until used; **works once** (also after leaving the screen); new code after a scan; replaced on screen at 20 s; **a slow phone still gets in**; accepted at 59 s, expired at 60 s; the refusal reason (used / expired / unknown); bound to its lecture; one code on screen (database rule); old databases upgraded |
-| `AttendanceService` | `test_attendance_service.py` | 9 | Check-in; no double check-in; one phone = one student; same phone in another lecture is fine; closed lecture; unknown lecture/student; report includes absent students |
+| `AttendanceService` | `test_attendance_service.py` | 10 | Check-in; no double check-in; one phone = one student; same phone in another lecture is fine; closed lecture; unknown lecture/student; report includes absent students; the demo entry is left out of the report |
 | `AttendanceExporter` | `test_export_service.py` | 2 | CSV with BOM and Hebrew names; Excel content and header |
 | `ClassListReader` + startup loading | `test_class_list.py` | 11 | Moodle export (Hebrew/English columns, missing cells); emails never returned; plain CSV; spaces/repeats/blank rows; clear errors; loads once, never duplicates, waits for a missing file |
 | `HeadcountService`, `compare()` | `test_headcount_service.py` | 20 | Counting with a fake detector; phone rotation; non-photos and huge images refused; the three verdicts and the margin; the photo is **never written to disk**; missing AI library; lecturer only |
 | `PollService`, `FeedbackService` | `test_live_class.py` | 29 | One vote per phone; checked-in phones only; auto-close at 2 min; a new poll closes the old one; invalid polls; comments anonymous, rate-limited, accepted after class; "I'm lost" counts once per phone and fades at 5 min; full flow through the pages; results hidden until close; HTML shown as text |
-| `TranscriptParser`, `LectureAnalyzer`, `LectureReportService` | `test_lecture_report.py` | 25 | VTT with speakers, SRT, TXT, old Hebrew encoding, bad files; pace and fast segments; the 3 planted stutters; Hebrew fillers not matched inside longer words; long silences; lecturer vs. students; AI answer trimmed; works without AI and when AI fails; transcript not stored |
-| `parse_repo_link`, `RepoFetcher`, `fingerprint`, `RepoAnalyzer`, `ClassProfile`, `HomeworkReviewService` | `test_homework.py` | 33 | Real messy link patterns; non-repository links; zip limits (binaries, skipped folders, huge files); text-only fallback; **renamed copy detected**, different code not, comments ignored; Ex1 checklist; comparison excludes the repo itself; AI never sees who is similar; 1-hour reuse; 5 per hour; students never see other students' links; rebuilding the class profile clears saved reviews |
-| Routes (lecturer + student) | `test_routes.py` | 23 | Login required; wrong PIN; no redirect to other sites; QR is an SVG; full check-in flow and export; invalid/expired token; submit without scan; friend from the same phone; closed lecture; 404s; one-time QR mode; mode switch; behind a tunnel the QR uses https; secure phone cookie on https; unsafe settings refused online; the honest limit of the one-time QR (a friend who scans first gets in once, the next student notices); a slow phone gets in and refusals say "used" or "no longer valid" |
+| `TranscriptParser`, `LectureAnalyzer`, `LectureReportService` | `test_lecture_report.py` | 26 | VTT with speakers, SRT, TXT, old Hebrew encoding, bad files; pace and fast segments; the 3 planted stutters; Hebrew fillers not matched inside longer words; long silences; lecturer vs. students; AI answer trimmed, a badly shaped AI answer does not crash; works without AI and when AI fails; transcript not stored |
+| `parse_repo_link`, `RepoFetcher`, `fingerprint`, `RepoAnalyzer`, `ClassProfile`, `HomeworkReviewService` | `test_homework.py` | 34 | Real messy link patterns; non-repository links; zip limits (binaries, skipped folders, huge files); text-only fallback; **renamed copy detected**, different code not, comments ignored; Ex1 checklist; comparison excludes the repo itself; AI never sees who is similar; a badly shaped AI answer does not crash; 1-hour reuse; 5 per hour; students never see other students' links; rebuilding the class profile clears saved reviews |
+| Routes (lecturer + student) | `test_routes.py` | 24 | Login required; wrong PIN; no redirect to other sites; QR is an SVG; full check-in flow and export; the demo entry is not in the total or the export; invalid/expired token; submit without scan; friend from the same phone; closed lecture; 404s; one-time QR mode; mode switch; behind a tunnel the QR uses https; secure phone cookie on https; unsafe settings refused online; the honest limit of the one-time QR (a friend who scans first gets in once, the next student notices); a slow phone gets in and refusals say "used" or "no longer valid" |
 
 ## 5. Coverage
 
-Measured with `pytest --cov=app`: **92 % of all lines**.
+Measured with `pytest --cov=app`: **93 % of all lines**.
 
 | Module | Coverage | Note |
 |---|---|---|
-| `ticket_service.py`, `token_service.py`, `export_service.py`, `models.py`, `config.py` | 100 % | |
+| `ticket_service.py`, `token_service.py`, `export_service.py`, `models.py`, `config.py`, `services/__init__.py` | 100 % | |
 | `lecture_report_service.py` | 99 % | |
 | `repositories.py`, `class_list.py` | 98 % | |
 | `live_class_service.py` | 97 % | |
-| `routes/lecturer.py`, `routes/student.py` | 95 % | |
-| `homework_service.py`, `attendance_service.py` | 91 % | |
+| `app/__init__.py`, `routes/student.py` | 96 % | |
+| `routes/lecturer.py` | 95 % | |
+| `homework_service.py` | 92 % | |
+| `attendance_service.py` | 91 % | |
 | `headcount_service.py` | 89 % | The real YOLO model is checked by the benchmark, not unit tests |
-| `llm.py` | 52 % | The real OpenAI call needs a key: checked with `flask check-ai` |
-| `db.py` | 48 % | Command-line tools: run on real data (54 repositories, the class list) |
+| `llm.py` | 57 % | The real OpenAI call needs a key: checked with `flask check-ai` |
+| `db.py` | 78 % | Command-line tools: run on real data (54 repositories, the class list) |
 
 ## 6. Real-data experiments (summary; details in the [tools report](tools_report.md))
 
@@ -113,6 +115,8 @@ Measured with `pytest --cov=app`: **92 % of all lines**.
 | The phone cookie was not marked Secure when the app ran on https behind the tunnel | Online test from outside | Secure whenever the app's address is https |
 | Pillow was used but not listed in the requirements (YOLO installed it silently) | Clean install without YOLO, as on CI | Listed explicitly |
 | Command-line tools failed when not started through the `flask` command | `test_rebuilding_the_class_profile_clears_saved_reviews` | `@with_appcontext` on each command |
+| The demo entry `Lecturer (demo)` appeared in the attendance file as "Absent" and counted in the class size (x / 105 instead of x / 104) | Final review | Left out of the report and the total; new tests `test_demo_entry_*` |
+| An AI answer in valid JSON but with `null` or an object where a list was expected crashed the report/review | Final review | Read the lists defensively (`dict_list`); new tests `test_badly_shaped_ai_answer_*` |
 
 ## 9. How to run
 

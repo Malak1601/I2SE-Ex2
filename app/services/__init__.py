@@ -5,6 +5,7 @@ Routes call these instead of creating repositories themselves, so the
 """
 from flask import current_app
 
+from ..config import extra_student_names
 from ..db import get_db
 from ..repositories import (CheckInRepository, CommentRepository, LostSignalRepository,
                             PhotoCheckRepository, PollRepository, SessionRepository,
@@ -19,7 +20,8 @@ from .token_service import QRTokenService
 def attendance_service() -> AttendanceService:
     conn = get_db()
     return AttendanceService(StudentRepository(conn), SessionRepository(conn),
-                             CheckInRepository(conn))
+                             CheckInRepository(conn),
+                             demo_names=extra_student_names(current_app.config["EXTRA_STUDENTS"]))
 
 
 def token_service() -> QRTokenService:

@@ -68,7 +68,7 @@ def _check_token(class_session: ClassSession, token: str) -> str:
 def _expired_page(reason: str = "expired"):
     if reason == "used":
         title = "Code already used"
-        message = ("Someone already used this code (each code works once). "
+        message = ("This code was already used (each code works once). "
                    "Scan the new code on the screen.")
     else:
         title = "QR code expired"

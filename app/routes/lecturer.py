@@ -78,7 +78,8 @@ def logout():
 def dashboard():
     service = attendance_service()
     return render_template("lecturer/dashboard.html", sessions=service.list_sessions(),
-                           student_count=len(service.list_students()))
+                           student_count=len(service.class_students()),
+                           rotation_seconds=current_app.config["QR_ROTATION_SECONDS"])
 
 
 @bp.post("/sessions")
@@ -154,7 +155,7 @@ def status(session_id: int):
         open=class_session.is_open,
         mode=class_session.mode,
         present=len(checkins),
-        total=len(service.list_students()),
+        total=len(service.class_students()),
         checkins=[{"name": c.student_name, "time": c.checked_in_at[11:19]} for c in checkins],
         checkin_url=checkin_url,
         seconds_until_rotation=round(token_service().seconds_until_rotation(), 1),
@@ -234,8 +235,9 @@ def photo_check(session_id: int):
 
 @bp.app_errorhandler(413)
 def upload_too_large(_error):
-    return render_template("student/message.html", title="Photo too large",
-                           message="The file is too large. Please upload a photo under 20 MB."), 413
+    # Any upload can hit this (a class photo or a lecture transcript), so the message is general.
+    return render_template("student/message.html", title="File too large",
+                           message="The file is too large. Please upload a file under 20 MB."), 413
 
 
 # ----- polls (feature 3) -----------------------------------------------------

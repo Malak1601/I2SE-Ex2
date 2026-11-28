@@ -63,6 +63,22 @@ def test_full_check_in_flow(app, lecturer):
     assert xlsx.status_code == 200 and xlsx.data[:2] == b"PK"  # .xlsx files are zip archives
 
 
+def test_demo_entry_is_left_out_of_the_total_and_the_export(tmp_path):
+    from app import create_app
+    from tests.conftest import PIN
+    students_csv = tmp_path / "students.csv"
+    students_csv.write_text("name\nAlice\nBob\n", encoding="utf-8")
+    app = create_app({"TESTING": True, "SECRET_KEY": "test-secret", "LECTURER_PIN": PIN,
+                      "DATABASE": str(tmp_path / "db.sqlite3"), "STUDENTS_FILE": str(students_csv),
+                      "EXTRA_STUDENTS": "Lecturer (demo)", "OPENAI_API_KEY": None})
+    lecturer = app.test_client()
+    lecturer.post("/lecturer/login", data={"pin": PIN})
+    sid = start_lecture(lecturer)
+    assert lecturer.get(f"/lecturer/sessions/{sid}/status").get_json()["total"] == 2
+    csv_text = lecturer.get(f"/lecturer/sessions/{sid}/attendance.csv").data.decode("utf-8-sig")
+    assert "Alice,Absent" in csv_text and "Lecturer (demo)" not in csv_text
+
+
 def test_invalid_token_is_rejected(app, lecturer):
     sid = start_lecture(lecturer)
     resp = app.test_client().get(f"/checkin/{sid}?t=wrongtoken")

@@ -28,7 +28,7 @@ from bisect import bisect_left
 from dataclasses import asdict, dataclass, field
 from typing import Callable
 
-from .llm import LLMClient, LLMUnavailable, text, text_list
+from .llm import LLMClient, LLMUnavailable, dict_list, text, text_list
 
 
 class HomeworkError(ValueError):
@@ -115,11 +115,10 @@ class RepoFetcher:
     MAX_ZIP_BYTES = 40 * 1024 * 1024
     MAX_FILE_BYTES = 300 * 1024
     MAX_TEXT_BYTES = 6 * 1024 * 1024
+    MAX_TREE_FILES = 120        # fallback: at most this many text files, one by one
 
     def __init__(self, timeout_seconds: float = 30):
         self.timeout = timeout_seconds
-
-    MAX_TREE_FILES = 120        # fallback: at most this many text files, one by one
 
     def fetch(self, ref: RepoRef) -> RepoFiles:
         """Download the repository as one zip. Students often commit big data or videos
@@ -490,7 +489,7 @@ class HomeworkReviewService:
             "strengths": text_list(raw.get("strengths"), 3),
             "issues": [{"where": text(i.get("where"), 120), "problem": text(i.get("problem"), 400),
                         "fix": text(i.get("fix"), 400)}
-                       for i in raw.get("issues", [])[:5] if isinstance(i, dict)],
+                       for i in dict_list(raw.get("issues"), 5)],
             "next_steps": text_list(raw.get("next_steps"), 3),
         }
 

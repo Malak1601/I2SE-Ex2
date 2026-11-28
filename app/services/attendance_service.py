@@ -6,7 +6,7 @@ tested on its own.
 """
 import sqlite3
 from datetime import datetime
-from typing import Callable
+from typing import Callable, Iterable
 
 from ..models import MODE_DOOR, MODES, AttendanceRow, CheckIn, ClassSession
 from ..repositories import CheckInRepository, SessionRepository, StudentRepository
@@ -23,11 +23,15 @@ class CheckInError(Exception):
 
 class AttendanceService:
     def __init__(self, students: StudentRepository, sessions: SessionRepository,
-                 checkins: CheckInRepository, clock: Callable[[], str] = now_iso):
+                 checkins: CheckInRepository, clock: Callable[[], str] = now_iso,
+                 demo_names: Iterable[str] = ()):
         self._students = students
         self._sessions = sessions
         self._checkins = checkins
         self._clock = clock
+        # Demo entries such as "Lecturer (demo)": anyone may check in with them, but they are
+        # not students, so they are left out of the class size and the attendance file.
+        self._demo_names = frozenset(demo_names)
 
     # ----- sessions -------------------------------------------------------
     def start_session(self, title: str, mode: str = MODE_DOOR) -> ClassSession:
@@ -52,7 +56,12 @@ class AttendanceService:
         return self._sessions.list_all()
 
     def list_students(self):
+        """Everyone who can check in (the class list plus the demo entries)."""
         return self._students.list_all()
+
+    def class_students(self):
+        """The real students only (without the demo entries)."""
+        return [s for s in self._students.list_all() if s.name not in self._demo_names]
 
     # ----- check-in -------------------------------------------------------
     def check_in(self, session_id: int, student_id: int, device_id: str) -> CheckIn:
@@ -84,6 +93,6 @@ class AttendanceService:
         return self._checkins.list_for_session(session_id)
 
     def report(self, session_id: int) -> list[AttendanceRow]:
-        """Every student in the class (present or absent), sorted by name."""
+        """Every student in the class (present or absent), sorted by name; no demo entries."""
         times = {c.student_id: c.checked_in_at for c in self._checkins.list_for_session(session_id)}
-        return [AttendanceRow(s, times.get(s.id)) for s in self._students.list_all()]
+        return [AttendanceRow(s, times.get(s.id)) for s in self.class_students()]

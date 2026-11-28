@@ -31,7 +31,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("photos", type=Path)
     parser.add_argument("--models", default="yolo11n,yolo11s,yolo11m,yolo26n,yolo26s,yolo26m")
-    parser.add_argument("--sizes", default="640,1280")
+    parser.add_argument("--sizes", default="640,1280,1920")  # 1920 is the size the app uses
     parser.add_argument("--conf", type=float, default=0.25)
     parser.add_argument("--out", type=Path, default=Path("headcount_benchmark.csv"))
     args = parser.parse_args()

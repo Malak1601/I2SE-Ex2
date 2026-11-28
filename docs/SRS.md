@@ -123,7 +123,7 @@ Priority: **M** = must, **S** = should.
 | NFR-05 Security | Lecturer pages need the PIN; QR tokens cannot be guessed (HMAC / 96-bit random); student repositories are never executed; cookies are SameSite=Lax and HttpOnly. | Code review and tests |
 | NFR-06 Reliability | Every feature works without the AI; AI answers are validated and trimmed. | Tests with a failing and a missing AI |
 | NFR-07 Maintainability | Layers (routes → services → repositories → database); AI and detector behind interfaces. | Class diagrams in [design.md](design.md) |
-| NFR-08 Testability | Automated tests run offline in seconds. | 176 tests, 92 % line coverage, about 20 s |
+| NFR-08 Testability | Automated tests run offline in seconds. | 180 tests, 93 % line coverage, under a minute |
 | NFR-09 Portability | Runs on any OS with Python 3.10+. | Tested on Linux (WSL) |
 | NFR-10 Language | Hebrew names and text display correctly (right-to-left) and export correctly to Excel. | `dir="auto"`, `<bdi>`, UTF-8 BOM in CSV |
 
@@ -165,6 +165,7 @@ The lecturer asked in class for the "happy case" and the "edge cases" of registr
 | E13 | A big class and the queue for the one-time QR | The lecturer switches to rotating QR | `test_lecturer_can_switch_modes` |
 | E14 | The class list has extra spaces, repeats, empty rows, a missing group cell | Cleaned; each name once | `test_cleans_spaces_and_skips_repeats_and_blank_rows` |
 | E15 | The class list is missing at startup | Nothing is loaded, so it loads when the file arrives | `test_missing_list_adds_nothing_so_it_loads_later` |
+| E15b | The lecturer checks in as `Lecturer (demo)` during the demo | Allowed, but the demo entry is not a student: it is left out of the class size and the Excel/CSV file | `test_demo_entry_can_check_in_but_is_not_in_the_attendance_file`, `test_demo_entry_is_left_out_of_the_total_and_the_export` |
 | E16 | A Hebrew name in the Excel/CSV export | Displayed correctly (UTF-8 with BOM) | `test_csv_export` |
 | E17 | Two requests insert the same check-in at the same moment | The database's UNIQUE rule refuses the second | `test_same_student_cannot_check_in_twice` |
 
@@ -197,6 +198,7 @@ The lecturer asked in class for the "happy case" and the "edge cases" of registr
 | E30 | Speakers are not named | The lecturer/student share is skipped, not guessed | `test_unknown_speakers_are_not_guessed` |
 | E31 | An old Windows-Hebrew file | Decoded correctly | `test_old_windows_hebrew_encoding` |
 | E32 | No AI key, or the AI fails | The report/review is created with measurements and an explanation | `test_report_without_ai_key_still_has_measurements`, `test_ai_failure_keeps_the_report` |
+| E32b | The AI answers valid JSON but in the wrong shape (null, a string or an object instead of a list) | The odd parts are dropped; nothing crashes | `test_badly_shaped_ai_answer_does_not_crash_the_report`, `test_badly_shaped_ai_answer_does_not_crash_the_review` |
 | E33 | Messy repository links from the real form | Understood | `test_messy_links_are_cleaned` |
 | E34 | A Drive link, "none", or "אין" instead of a repository | "Paste a GitHub repository link …" | `test_non_repository_links_are_refused` |
 | E35 | A private or deleted repository | "Repository not found, or it is private." | `test_missing_repo_gives_a_clear_message` |

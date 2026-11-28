@@ -21,7 +21,7 @@ from collections import Counter
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 
-from .llm import LLMClient, LLMUnavailable, text, text_list
+from .llm import LLMClient, LLMUnavailable, dict_list, text, text_list
 
 
 class TranscriptError(ValueError):
@@ -159,7 +159,8 @@ class LectureAnalyzer:
         timed = any(c.end > 0 for c in cues)
 
         if timed:
-            m.duration_minutes = round((cues[-1].end - cues[0].start) / 60, 1)
+            # max(): cues are sorted by start, so the last one does not always end last
+            m.duration_minutes = round((max(c.end for c in cues) - cues[0].start) / 60, 1)
             speaking_min = sum(c.end - c.start for c in cues) / 60
             m.words_per_minute = round(m.words / speaking_min) if speaking_min else 0
             m.pace_by_segment = self._pace(cues, words_per_cue)
@@ -298,12 +299,12 @@ class LectureReportService:
         return {  # keep only what we expect, in the shape we expect
             "summary": text_list(raw.get("summary"), 8),
             "chapters": [{"at": text(c.get("at"), 10), "title": text(c.get("title"), 120)}
-                         for c in raw.get("chapters", [])[:8] if isinstance(c, dict)],
+                         for c in dict_list(raw.get("chapters"), 8)],
             "tips": [{"at": text(t.get("at"), 10), "tip": text(t.get("tip"), 400)}
-                     for t in raw.get("tips", [])[:3] if isinstance(t, dict)],
+                     for t in dict_list(raw.get("tips"), 3)],
             "language_notes": [{"quote": text(n.get("quote"), 200),
                                 "suggestion": text(n.get("suggestion"), 300)}
-                               for n in raw.get("language_notes", [])[:5] if isinstance(n, dict)],
+                               for n in dict_list(raw.get("language_notes"), 5)],
         }
 
     def get(self, report_id: int) -> LectureReport | None:

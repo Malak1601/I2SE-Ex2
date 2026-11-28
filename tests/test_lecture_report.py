@@ -165,3 +165,13 @@ def test_bad_upload_shows_a_message(lecturer):
 
 def test_reports_are_for_lecturers_only(client):
     assert client.get("/lecturer/reports").status_code == 302
+
+
+def test_badly_shaped_ai_answer_does_not_crash_the_report(app):
+    # A model can return null, a string or an object where a list was asked for.
+    odd = {"summary": "one string", "chapters": None, "tips": {"at": "1", "tip": "x"},
+           "language_notes": "none"}
+    with app.app_context():
+        service = LectureReportService(get_db(), FakeLLM(odd))
+        report = service.get(service.create("x", "s.vtt", SAMPLE))
+    assert report.ai == {"summary": [], "chapters": [], "tips": [], "language_notes": []}

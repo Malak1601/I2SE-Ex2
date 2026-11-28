@@ -27,7 +27,7 @@ A KISS web app for in-person lectures that covers all five requested features:
   still scored 80 %: the class shows no copying.
 - **AI (live, `gpt-5.4-mini`):** a Hebrew lecture report with tips based on our measurements in
   4.9 s; a homework review naming real files with concrete fixes in 8.7 s.
-- **Quality:** 176 automated tests, 92 % line coverage, all offline.
+- **Quality:** 180 automated tests, 93 % line coverage, all offline.
 
 ## What worked well
 
@@ -43,6 +43,8 @@ A KISS web app for in-person lectures that covers all five requested features:
   command-line tools that only worked through the `flask` command, a phone cookie not marked
   secure behind the tunnel, a missing requirement, a one-time code that expired while a
   real phone was still opening the page, and a "Code used" message shown when nobody had scanned).
+  A final review found two more: the demo entry appeared in the attendance file, and an oddly
+  shaped AI answer could crash a report.
 
 ## Limitations (honest)
 

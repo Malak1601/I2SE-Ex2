@@ -121,7 +121,7 @@
 {% block scripts %}
 <script>
   // Ask the server for the latest state and update the page.
-  // One-time QR mode checks every second so the next student gets a fresh code quickly.
+  // One-time QR mode checks twice a second so the next student gets a fresh code quickly.
   const statusUrl = "{{ url_for('lecturer.status', session_id=class_session.id) }}";
   const qrUrl = "{{ url_for('lecturer.qr', session_id=class_session.id) }}";
   const doorMode = {{ 'true' if class_session.is_door_mode else 'false' }};
