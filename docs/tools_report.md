@@ -1,4 +1,4 @@
-# Tools report (in progress)
+# Tools report
 
 The assignment asks us to *test every suggested tool in real life*. Each section below
 records what we tried, on what data, what we measured, and what we decided.

@@ -22,7 +22,7 @@ Introduction to Software Engineering (OOP/OOD), Ariel University, **Ex2: Vibe Co
 | 10 | The app: `app/` (see "Running it" below) |
 | 11 | [Demo script](docs/demo_script.md) (10 minutes, as the assignment asks) and likely questions |
 | 12 | [Conclusion](docs/conclusion.md) |
-| | [Field test with real phones](docs/field_test.md): the sheet to fill in at the rehearsal |
+| | [Field test with real phones](docs/field_test.md): Android + iPhone on mobile data; 3 problems found and fixed |
 
 ## Problem
 

@@ -75,7 +75,7 @@ laptop connected to the projector.
 | M3 | Photo check (YOLO), measured on the lecturer's 21 photos | ✅ |
 | M4 | Live class channel: polls, comments, "I'm lost" | ✅ |
 | M5 | Lecture report and homework review, measured on 54 real repositories | ✅ |
-| M6 | Design documents, demo rehearsal on real phones, submission | In progress |
+| M6 | Design documents, field test on real phones, submission | ✅ documents and field test; demo in class |
 
 ## 6. Acceptance criteria
 

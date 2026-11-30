@@ -4,7 +4,7 @@ Automated tests and the 100-phone load test use simulated phones. This sheet rec
 **real phones in a real room**, which only people can do. Fill it in during the rehearsal and keep it
 in the repository as evidence.
 
-**Date:** ____________ **Place:** ____________ **Testers:** ____ people
+**Date:** 27/11/2026 **Place:** rehearsal outside the lecture hall (laptop screen, not the projector) **Phones:** 2 (Android, iPhone), on mobile data, through the online tunnel
 
 ## Setup
 
@@ -19,20 +19,20 @@ Mark ✅ / ❌ and write the time with a stopwatch where asked.
 
 | # | Test | How | Phone (model, iOS/Android) | Result | Time / notes |
 |---|---|---|---|---|---|
-| T1 | Scan from the **front row** | One-time QR, normal camera app | | | seconds from scan to "checked in": |
-| T2 | Scan from the **middle** of the room (~8 m) | One-time QR | | | |
-| T3 | Scan from the **back row** (~15 m) | Rotating QR on the projector | | | |
+| T1 | Scan from the **front row** | One-time QR, normal camera app | Android | ✅ (close range, laptop screen) | page opened → checked in 9 s later (most of it finding the name) |
+| T2 | Scan from the **middle** of the room (~8 m) | One-time QR | — | ⏳ not yet: planned in the lecture hall before the demo | |
+| T3 | Scan from the **back row** (~15 m) | Rotating QR on the projector | — | ⏳ not yet: planned in the lecture hall before the demo | |
 | T4 | **iPhone** camera opens the link | Built-in camera | iPhone (tester) | ✅ | check-in and the name list appeared quickly |
 | T5 | **Android** camera opens the link | Built-in camera or Google Lens | Android (lecturer's phone) | ✅ | |
 | T6 | **Mobile data** works (Wi-Fi off) | Any test above | Android (lecturer's phone) | ✅ (2nd try; 1st try found the bug below) | the "4G" icon is visible in [the T9 screenshot](#screenshots) |
 | T7 | The QR **changes on screen** after each scan | Watch the screen while a tester scans | — | ✅ | new code ready on the server 0.1–0.7 s after the scan; after the fixes below, the green "Code used" flash appears only after a real scan ([screenshot](#screenshots)) |
-| T8 | **Photo of a used code** is refused | A tester scans a photo of a code that was already used | | | message shown: |
+| T8 | **Photo of a used code** is refused | A tester scans a photo of a code that was already used | — | ⏳ not yet with a real photo (checked by automated tests) | |
 | T9 | **One phone, two students** is refused | The same phone tries a second name | Android (lecturer's phone) | ✅ | "This phone was already used to check in …" ([screenshot](#screenshots)) |
 | T10 | **Hebrew names** look right and the search finds them | Type part of a name | iPhone, Android | ✅ | names appear quickly |
-| T11 | **Class page**: vote in a poll, send a comment, press "I'm lost" | After check-in | | | seconds until the lecturer sees it: |
-| T12 | **Photo check** on a live photo of the testers | Lecturer taps "Count people" | — | | people counted vs. real: |
-| T13 | **Excel download** opens with the right names marked Present | Close check-in → Download Excel | — | | |
-| T14 | **Time for all testers** to check in (rotating QR, all at once) | Stopwatch from "scan now" to the last check-in | — | | total seconds: |
+| T11 | **Class page**: vote in a poll, send a comment, press "I'm lost" | After check-in | — | ⏳ not yet on real phones (checked by automated tests) | |
+| T12 | **Photo check** on a live photo of the testers | Lecturer taps "Count people" | — | ⏳ not yet live (measured on the lecturer's 21 photos instead) | |
+| T13 | **Excel download** opens with the right names marked Present | Close check-in → Download Excel | — | ⏳ not yet: planned in the lecture hall before the demo | |
+| T14 | **Time for all testers** to check in (rotating QR, all at once) | Stopwatch from "scan now" to the last check-in | — | ⏳ not yet with real people (load test: 100 simulated phones in 4.3 s) | |
 
 ## Screenshots
 
@@ -58,4 +58,4 @@ and already shows the next code. The QR in the picture expired long ago (codes a
 
 ## Conclusion of the field test
 
-*(2–3 sentences: did it work on every phone? anything to change before the demo?)*
+Check-in worked on both real phones (Android and iPhone), on mobile data, through the public address: 7 of the 14 checks passed, and the remaining ones (distance in the lecture hall, photo of a used code, class page, live photo check, Excel, the whole group at once) are planned for the rehearsal in the hall; until then they are covered by the automated tests, the load test and the photo measurements. Most importantly, the real phones found **three problems no automated test had caught** (a code expiring while a phone opened the page, a slow code change on screen, and a "Code used" message with nobody scanning); all three were fixed and covered by new tests the same night.
